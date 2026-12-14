@@ -1,6 +1,6 @@
 // 05 · Detalle del grupo: tu balance y los gastos y pagos, agrupados por día.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Avatar, Btn, Header, IconBtn, Screen, T } from '@/components/ui';
@@ -10,7 +10,7 @@ import { balanceLabel, balancesOf, groupSubtitle, transfersOf } from '@/state/de
 import { ME, fullName, shortName, useGroup, useStore, type Group } from '@/state/store';
 import { useAppTheme } from '@/theme/theme';
 
-type Item = { key: string; date: string; order: number; icon: IconName; hue: number; title: string; sub: string; rLabel: string; rAmt: string };
+type Item = { key: string; expenseId?: string; date: string; order: number; icon: IconName; hue: number; title: string; sub: string; rLabel: string; rAmt: string };
 
 function itemsOf(g: Group): Item[] {
   const name = (id: string) => shortName(g.members.find((m) => m.id === id));
@@ -22,7 +22,7 @@ function itemsOf(g: Group): Item[] {
     const mode = { equal: '', shares: ' · por partes', pct: ' · por %', exact: ' · montos exactos' }[e.splitMode];
     const mine = e.split[ME] ?? 0;
     const api = e.source === 'api' ? ' · cargado por API' : '';
-    items.push({ key: e.id, date: e.spentOn, order: i, icon: cat.icon, hue: cat.hue, title: e.description, sub: `${who} · ${money(e.amount, e.currency)}${mode}${api}`, rLabel: mine ? 'Te toca' : 'No participás', rAmt: mine ? money(mine, g.baseCurrency) : '' });
+    items.push({ key: e.id, expenseId: e.id, date: e.spentOn, order: i, icon: cat.icon, hue: cat.hue, title: e.description, sub: `${who} · ${money(e.amount, e.currency)}${mode}${api}`, rLabel: mine ? 'Te toca' : 'No participás', rAmt: mine ? money(mine, g.baseCurrency) : '' });
   });
   g.settlements.forEach((t, i) => {
     const title = t.from === ME ? `Le pagaste a ${name(t.to)}` : t.to === ME ? `${name(t.from)} te pagó` : `${name(t.from)} le pagó a ${name(t.to)}`;
@@ -116,7 +116,13 @@ export default function GroupDetail() {
                   .map((r) => {
                     const [bg, fg] = tile(r.hue);
                     return (
-                      <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: c.surface, minHeight: 66 }}>
+                      <Pressable
+                        key={r.key}
+                        disabled={!r.expenseId}
+                        accessibilityRole={r.expenseId ? 'button' : undefined}
+                        accessibilityHint={r.expenseId ? 'Editar gasto' : undefined}
+                        onPress={() => r.expenseId && router.push({ pathname: '/grupo/[id]/gasto', params: { id: group.id, gasto: r.expenseId } })}
+                        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: pressed ? c.surface2 : c.surface, minHeight: 66 })}>
                         <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
                           <Icon name={r.icon} size={22} color={fg} />
                         </View>
@@ -138,7 +144,7 @@ export default function GroupDetail() {
                             </T>
                           )}
                         </View>
-                      </View>
+                      </Pressable>
                     );
                   })}
               </View>

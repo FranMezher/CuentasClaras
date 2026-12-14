@@ -1,14 +1,14 @@
-// 06 · Cargar gasto, con 07 · Tipo de cambio como hoja inferior.
+// 06 · Cargar o editar un gasto (con ?gasto=<id>), con 07 · Tipo de cambio como hoja inferior.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, TextInput, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Avatar, Btn, FieldError, Header, IconBtn, Note, Screen, Segmented, T, isIOS } from '@/components/ui';
 import { CATEGORIES, categoryById, guessCategory, type CategoryId } from '@/lib/categories';
 import { rateOptions, ratesUpdatedLabel, resolveRate, type RateKind } from '@/lib/currency';
-import { calcExpense, type PayMode, type SplitMode } from '@/lib/expense';
+import { calcExpense, expenseToForm, type PayMode, type SplitMode } from '@/lib/expense';
 import { CURRENCY_NAME, CURRENCY_SYMBOL, addDays, centsToStr, cleanAmountInput, money, numberToStr, parseCents, parseNumber, shortDay, today, type Currency } from '@/lib/format';
 import { fullName, shortName, useGroup, useStore } from '@/state/store';
 import { fonts, useAppTheme } from '@/theme/theme';
@@ -76,40 +76,74 @@ function SmallAmount({ value, onChange, prefix, suffix, width = 122 }: { value: 
   );
 }
 
+/** Confirmación antes de borrar: en la web, el diálogo del navegador. */
+function confirmDelete(onYes: () => void) {
+  const title = '¿Borrar este gasto?';
+  const msg = 'Se recalculan los balances del grupo.';
+  if (Platform.OS === 'web') {
+    if (window.confirm(`${title}\n${msg}`)) onYes();
+    return;
+  }
+  Alert.alert(title, msg, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Borrar', style: 'destructive', onPress: onYes },
+  ]);
+}
+
+const KEEPABLE: RateKind[] = ['blue', 'oficial', 'ref', 'manual'];
+
 export default function AddExpense() {
   const { c, tile } = useAppTheme();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, gasto } = useLocalSearchParams<{ id: string; gasto?: string }>();
   const group = useGroup(id);
-  const { addExpense, flash, profile } = useStore();
+  const { addExpense, updateExpense, deleteExpense, flash, profile } = useStore();
+  const editing = gasto ? group?.expenses.find((e) => e.id === gasto) : undefined;
 
   const base: Currency = group?.baseCurrency ?? 'ARS';
-  const [amountStr, setAmountStr] = useState('');
-  const [cur, setCur] = useState<Currency>(base);
+  // Al editar, el formulario arranca con lo guardado (una sola vez, al abrir).
+  const [init] = useState(() => {
+    if (!editing || !group) return null;
+    const source = KEEPABLE.includes(editing.rateSource as RateKind) ? (editing.rateSource as RateKind) : 'blue';
+    return {
+      form: expenseToForm(editing, group.members.map((m) => m.id)),
+      fxKind: source,
+      manualRate: source === 'manual' ? numberToStr(editing.rate) : '',
+    };
+  });
+  const [amountStr, setAmountStr] = useState(init?.form.amountStr ?? '');
+  const [cur, setCur] = useState<Currency>(editing?.currency ?? base);
   const [curMenu, setCurMenu] = useState(false);
-  const [desc, setDesc] = useState('');
-  const [cat, setCat] = useState<CategoryId | null>(null);
-  const [payMode, setPayMode] = useState<PayMode>('single');
-  const [payer, setPayer] = useState('yo');
-  const [payAmts, setPayAmts] = useState<Record<string, string>>({});
-  const [splitMode, setSplitMode] = useState<SplitMode>('equal');
-  const [included, setIncluded] = useState<Record<string, boolean>>({});
-  const [pct, setPct] = useState<Record<string, string>>({});
-  const [shares, setShares] = useState<Record<string, number>>({});
-  const [exact, setExact] = useState<Record<string, string>>({});
-  const [day, setDay] = useState(today());
+  const [desc, setDesc] = useState(editing?.description ?? '');
+  const [cat, setCat] = useState<CategoryId | null>(editing?.category ?? null);
+  const [payMode, setPayMode] = useState<PayMode>(init?.form.payMode ?? 'single');
+  const [payer, setPayer] = useState(init?.form.payer ?? 'yo');
+  const [payAmts, setPayAmts] = useState<Record<string, string>>(init?.form.payAmts ?? {});
+  const [splitMode, setSplitMode] = useState<SplitMode>(init?.form.splitMode ?? 'equal');
+  const [included, setIncluded] = useState<Record<string, boolean>>(init?.form.included ?? {});
+  const [pct, setPct] = useState<Record<string, string>>(init?.form.pct ?? {});
+  const [shares, setShares] = useState<Record<string, number>>(init?.form.shares ?? {});
+  const [exact, setExact] = useState<Record<string, string>>(init?.form.exact ?? {});
+  const [day, setDay] = useState(editing?.spentOn ?? today());
   const [open, setOpen] = useState<Section>(null);
   const [tried, setTried] = useState(false);
   const [fxOpen, setFxOpen] = useState(false);
-  const [fxKind, setFxKind] = useState<RateKind>('blue');
-  const [manualRate, setManualRate] = useState('');
+  const [fxKind, setFxKind] = useState<RateKind>(init?.fxKind ?? 'blue');
+  const [manualRate, setManualRate] = useState(init?.manualRate ?? '');
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
+  if (leaving) return null;
   if (!group) return <Redirect href="/grupos" />;
+  // Pidieron editar un gasto que ya no está (lo borró otro, por ejemplo).
+  if (gasto && !editing) return <Redirect href={{ pathname: '/grupo/[id]', params: { id: group.id } }} />;
 
   const mem = group.members;
   const memberIds = mem.map((m) => m.id);
-  const fx = resolveRate(cur, base, fxKind, parseNumber(manualRate));
+  // Al editar un gasto en otra moneda se mantiene la cotización con la que se cargó,
+  // salvo que se cambie la moneda o el tipo de cambio.
+  const keepRate = !!editing && !!init && editing.currency !== base && cur === editing.currency && fxKind === init.fxKind && manualRate === init.manualRate;
+  const fx = keepRate ? { rate: editing.rate, label: editing.rateLabel, source: (editing.rateSource ?? null) as RateKind | null } : resolveRate(cur, base, fxKind, parseNumber(manualRate));
   const calc = calcExpense({ memberIds, amountStr, currency: cur, rate: fx.rate, payMode, payer, payAmts, splitMode, included, pct, shares, exact });
   const foreign = cur !== base;
   const category = categoryById(cat ?? guessCategory(desc));
@@ -143,7 +177,7 @@ export default function AddExpense() {
     }
     setBusy(true);
     try {
-      await addExpense(group.id, {
+      const data = {
         description: desc.trim() || category.label,
         category: category.id,
         amount: calc.amount,
@@ -155,8 +189,10 @@ export default function AddExpense() {
         split: calc.split,
         splitMode,
         spentOn: day,
-      });
-      flash('Gasto guardado');
+      };
+      if (editing) await updateExpense(group.id, editing.id, data);
+      else await addExpense(group.id, data);
+      flash(editing ? 'Cambios guardados' : 'Gasto guardado');
       router.back();
     } catch (e) {
       flash(e instanceof Error ? e.message : 'Algo salió mal. Probá de nuevo.', 'error');
@@ -165,14 +201,29 @@ export default function AddExpense() {
     }
   };
 
+  const remove = () =>
+    confirmDelete(async () => {
+      if (!editing) return;
+      setBusy(true);
+      try {
+        await deleteExpense(group.id, editing.id);
+        flash('Gasto borrado');
+        setLeaving(true);
+        router.back();
+      } catch (e) {
+        flash(e instanceof Error ? e.message : 'No pudimos borrar el gasto.', 'error');
+        setBusy(false);
+      }
+    });
+
   const opts = rateOptions(cur);
   const curChoices = [...new Set<Currency>([base, 'ARS', 'USD', 'CLP', 'BRL'])];
 
   return (
     <Screen
       topInset={!isIOS}
-      header={<Header title="Nuevo gasto" subtitle={`${group.emoji} ${group.name}`} close />}
-      footer={<Btn label={busy ? 'Guardando…' : calc.ok && foreign ? `Guardar · ${money(calc.baseAmount, base)}` : 'Guardar gasto'} disabled={busy} onPress={save} />}
+      header={<Header title={editing ? 'Editar gasto' : 'Nuevo gasto'} subtitle={`${group.emoji} ${group.name}`} close />}
+      footer={<Btn label={busy ? 'Guardando…' : calc.ok && foreign ? `Guardar · ${money(calc.baseAmount, base)}` : editing ? 'Guardar cambios' : 'Guardar gasto'} disabled={busy} onPress={save} />}
       contentStyle={{ gap: 14 }}>
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 8 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Moneda" onPress={() => setCurMenu(!curMenu)} style={{ height: 44, paddingLeft: 16, paddingRight: 10, borderRadius: 22, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
@@ -400,6 +451,7 @@ export default function AddExpense() {
         </Expandable>
       </View>
       {tried && calc.rateError && <FieldError>Falta el tipo de cambio. Escribilo a mano para seguir.</FieldError>}
+      {editing && <Btn label="Borrar gasto" icon="delete" variant="danger" height={48} disabled={busy} onPress={remove} />}
 
       <Modal visible={fxOpen} transparent animationType="slide" onRequestClose={() => setFxOpen(false)}>
         <Pressable accessibilityLabel="Cerrar" onPress={() => setFxOpen(false)} style={{ flex: 1, backgroundColor: c.scrim }} />

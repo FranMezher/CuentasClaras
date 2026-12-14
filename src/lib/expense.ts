@@ -2,7 +2,7 @@
 // Todo en centavos. Lo que se escribe en el formulario está en la moneda del gasto;
 // lo que se guarda (quién pagó y cuánto le toca a cada uno) va en la moneda base del grupo.
 import { simplifyDebts, splitByPercentage, splitByShares, splitEqually, type Transfer } from './balances.ts';
-import { money, numberToStr, parseCents, parseNumber, type Currency } from './format.ts';
+import { centsToStr, money, numberToStr, parseCents, parseNumber, type Currency } from './format.ts';
 
 export type SplitMode = 'equal' | 'pct' | 'shares' | 'exact';
 export type PayMode = 'single' | 'multi';
@@ -53,6 +53,78 @@ function proportional(amount: number, weights: Record<string, number>): Record<s
   const w = positive(weights);
   if (!Object.keys(w).length || amount <= 0) return {};
   return splitByShares(amount, w);
+}
+
+/** Un gasto ya guardado, como lo tiene el store (pagos y división en moneda base). */
+export type SavedExpense = {
+  amount: number;
+  currency: Currency;
+  rate: number;
+  payers: Record<string, number>;
+  split: Record<string, number>;
+  splitMode: SplitMode;
+};
+
+export type ExpenseForm = Pick<ExpenseInput, 'amountStr' | 'payMode' | 'payer' | 'payAmts' | 'splitMode' | 'included' | 'pct' | 'shares' | 'exact'>;
+
+/**
+ * Reparte `total` (centavos) en proporción a `weights`, redondeando, y le suma la diferencia
+ * al más grande para que la suma dé exacto `total`.
+ */
+function scaleTo(total: number, weights: Record<string, number>): Record<string, number> {
+  const ids = Object.keys(weights).filter((k) => weights[k] > 0);
+  const sum = ids.reduce((a, k) => a + weights[k], 0);
+  const out: Record<string, number> = {};
+  if (!ids.length || !sum) return out;
+  for (const k of ids) out[k] = Math.round((weights[k] / sum) * total);
+  const diff = total - ids.reduce((a, k) => a + out[k], 0);
+  const big = ids.reduce((a, k) => (weights[k] > weights[a] ? k : a), ids[0]);
+  out[big] += diff;
+  return out;
+}
+
+/**
+ * Arma el formulario para editar un gasto guardado. Lo guardado está en moneda base,
+ * así que los montos se vuelven a la moneda del gasto; los porcentajes y las partes
+ * se reconstruyen a partir de cuánto le tocó a cada uno.
+ */
+export function expenseToForm(e: SavedExpense, memberIds: string[]): ExpenseForm {
+  const payerIds = Object.keys(e.payers).filter((k) => e.payers[k] > 0);
+  const multi = payerIds.length > 1;
+  const payAmts: Record<string, string> = {};
+  if (multi) for (const [k, v] of Object.entries(scaleTo(e.amount, e.payers))) payAmts[k] = centsToStr(v);
+
+  const inSplit = (m: string) => (e.split[m] ?? 0) > 0;
+  const included: Record<string, boolean> = {};
+  const pct: Record<string, string> = {};
+  const shares: Record<string, number> = {};
+  const exact: Record<string, string> = {};
+  for (const m of memberIds) included[m] = inSplit(m);
+
+  if (e.splitMode === 'pct') {
+    // En centésimos de punto (10000 = 100 %), para que sumen exacto 100.
+    const hundredths = scaleTo(10000, e.split);
+    for (const m of memberIds) pct[m] = numberToStr((hundredths[m] ?? 0) / 100);
+  } else if (e.splitMode === 'shares') {
+    const parts = Object.values(e.split).filter((v) => v > 0);
+    const unit = parts.length ? Math.min(...parts) : 1;
+    for (const m of memberIds) shares[m] = inSplit(m) ? Math.round((e.split[m] / unit) * 100) / 100 : 0;
+  } else if (e.splitMode === 'exact') {
+    const cents = scaleTo(e.amount, e.split);
+    for (const m of memberIds) exact[m] = centsToStr(cents[m] ?? 0);
+  }
+
+  return {
+    amountStr: centsToStr(e.amount),
+    payMode: multi ? 'multi' : 'single',
+    payer: payerIds[0] ?? 'yo',
+    payAmts,
+    splitMode: e.splitMode,
+    included,
+    pct,
+    shares,
+    exact,
+  };
 }
 
 export function calcExpense(f: ExpenseInput): ExpenseCalc {

@@ -74,6 +74,8 @@ export type Store = {
   createGroup: (g: NewGroup) => Promise<string>;
   addGuest: (groupId: string, name: string) => Promise<void>;
   addExpense: (groupId: string, e: Omit<Expense, 'id'>) => Promise<void>;
+  updateExpense: (groupId: string, expenseId: string, e: Omit<Expense, 'id'>) => Promise<void>;
+  deleteExpense: (groupId: string, expenseId: string) => Promise<void>;
   addSettlement: (groupId: string, s: Omit<Settlement, 'id'>) => Promise<void>;
   toast: { message: string; kind: ToastKind } | null;
   flash: (msg: string, kind?: ToastKind) => void;
@@ -141,6 +143,9 @@ function LocalStoreProvider({ children }: { children: ReactNode }) {
           members: [...g.members, { id: newId('m'), name, hue: AVATAR_HUES[g.members.length % AVATAR_HUES.length], guest: true }],
         })),
       addExpense: async (groupId, e) => updateGroup(groupId, (g) => ({ ...g, expenses: [...g.expenses, { ...e, id: newId('e') }] })),
+      updateExpense: async (groupId, expenseId, e) =>
+        updateGroup(groupId, (g) => ({ ...g, expenses: g.expenses.map((x) => (x.id === expenseId ? { ...x, ...e, id: expenseId } : x)) })),
+      deleteExpense: async (groupId, expenseId) => updateGroup(groupId, (g) => ({ ...g, expenses: g.expenses.filter((x) => x.id !== expenseId) })),
       addSettlement: async (groupId, t) => updateGroup(groupId, (g) => ({ ...g, settlements: [...g.settlements, { ...t, id: newId('p') }] })),
     }),
     [signedIn, profile, groups, toast, flash, updateGroup],
@@ -311,6 +316,26 @@ function RemoteStoreProvider({ children }: { children: ReactNode }) {
     (groupId: string, o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [dbId(groupId, k), v])),
     [dbId],
   );
+  /** Argumentos comunes de create_expense y update_expense. */
+  const expenseArgs = useCallback(
+    (groupId: string, e: Omit<Expense, 'id'>) => {
+      const g = groupsRef.current.find((x) => x.id === groupId);
+      const foreign = !!g && e.currency !== g.baseCurrency;
+      return {
+        p_description: e.description,
+        p_amount: e.amount,
+        p_currency: e.currency,
+        p_split_type: e.splitMode === 'pct' ? 'percentage' : e.splitMode,
+        p_payers: remap(groupId, e.payers),
+        p_shares: remap(groupId, e.split),
+        p_exchange_rate: foreign ? e.rate : null,
+        p_rate_source: foreign ? (e.rateSource ?? 'manual') : null,
+        p_category: e.category,
+        p_spent_on: e.spentOn,
+      };
+    },
+    [remap],
+  );
 
   const value = useMemo<Store>(
     () => ({
@@ -363,21 +388,15 @@ function RemoteStoreProvider({ children }: { children: ReactNode }) {
         await refresh();
       },
       addExpense: async (groupId, e) => {
-        const g = groupsRef.current.find((x) => x.id === groupId);
-        const foreign = g && e.currency !== g.baseCurrency;
-        await rpc('create_expense', {
-          p_group: groupId,
-          p_description: e.description,
-          p_amount: e.amount,
-          p_currency: e.currency,
-          p_split_type: e.splitMode === 'pct' ? 'percentage' : e.splitMode,
-          p_payers: remap(groupId, e.payers),
-          p_shares: remap(groupId, e.split),
-          p_exchange_rate: foreign ? e.rate : null,
-          p_rate_source: foreign ? (e.rateSource ?? 'manual') : null,
-          p_category: e.category,
-          p_spent_on: e.spentOn,
-        });
+        await rpc('create_expense', { p_group: groupId, ...expenseArgs(groupId, e) });
+        await refresh();
+      },
+      updateExpense: async (groupId, expenseId, e) => {
+        await rpc('update_expense', { p_expense: expenseId, ...expenseArgs(groupId, e) });
+        await refresh();
+      },
+      deleteExpense: async (_groupId, expenseId) => {
+        await rpc('delete_expense', { p_expense: expenseId });
         await refresh();
       },
       addSettlement: async (groupId, t) => {
@@ -392,7 +411,7 @@ function RemoteStoreProvider({ children }: { children: ReactNode }) {
         await refresh();
       },
     }),
-    [ready, uid, email, profile, groups, loading, toast, flash, refresh, sb, rpc, remap, dbId],
+    [ready, uid, email, profile, groups, loading, toast, flash, refresh, sb, rpc, expenseArgs, dbId],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

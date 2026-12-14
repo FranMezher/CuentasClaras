@@ -16,6 +16,7 @@ const SF = {
   radio_button_checked: 'largecircle.fill.circle',
   radio_button_unchecked: 'circle',
   close: 'xmark',
+  delete: 'trash',
   error: 'exclamationmark.circle.fill',
   info: 'info.circle',
   cloud_off: 'icloud.slash',

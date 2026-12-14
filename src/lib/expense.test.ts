@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcExpense, groupTransfers, netBalances, type ExpenseInput } from './expense.ts';
+import { calcExpense, expenseToForm, groupTransfers, netBalances, type ExpenseInput } from './expense.ts';
 
 const base: ExpenseInput = {
   memberIds: ['yo', 'sofi', 'juan', 'lu'],
@@ -89,4 +89,50 @@ test('balances y pagos sugeridos del grupo', () => {
   assert.deepEqual(groupTransfers(ledger), [{ from: 'sofi', to: 'yo', amount: 500 }]);
   const settled = { ...ledger, settlements: [{ from: 'sofi', to: 'yo', amount: 500 }] };
   assert.deepEqual(groupTransfers(settled), []);
+});
+
+// Editar: guardar, reconstruir el formulario y volver a calcular tiene que dar lo mismo.
+function roundTrip(input: ExpenseInput) {
+  const saved = calcExpense(input);
+  assert.equal(saved.ok, true, 'el gasto original tiene que ser válido');
+  const form = expenseToForm(
+    { amount: saved.amount, currency: input.currency, rate: input.rate ?? 1, payers: saved.payers, split: saved.split, splitMode: input.splitMode },
+    input.memberIds,
+  );
+  const again = calcExpense({ ...input, ...form });
+  assert.equal(again.ok, true, again.splitError ?? again.payError ?? 'inválido al editar');
+  assert.deepEqual(again.payers, saved.payers);
+  assert.deepEqual(again.split, saved.split);
+  return form;
+}
+
+test('editar: partes iguales entre algunos', () => {
+  const f = roundTrip({ ...base, amountStr: '10.000', included: { lu: false } });
+  assert.deepEqual(f.included, { yo: true, sofi: true, juan: true, lu: false });
+  assert.equal(f.payMode, 'single');
+});
+
+test('editar: porcentajes que no son redondos', () => {
+  const f = roundTrip({ ...base, amountStr: '96.000', splitMode: 'pct', pct: { yo: '33,33', sofi: '33,33', juan: '33,34', lu: '0' } });
+  assert.equal(f.pct.juan, '33,34');
+});
+
+test('editar: por partes (una pareja = 2)', () => {
+  const f = roundTrip({ ...base, amountStr: '50.000', splitMode: 'shares', shares: { yo: 2, sofi: 1, juan: 1, lu: 1 } });
+  assert.deepEqual(f.shares, { yo: 2, sofi: 1, juan: 1, lu: 1 });
+});
+
+test('editar: montos exactos y varios pagaron', () => {
+  const f = roundTrip({
+    ...base, amountStr: '90.000', splitMode: 'exact', exact: { yo: '40.000', sofi: '50.000' },
+    payMode: 'multi', payAmts: { yo: '30.000', juan: '60.000' },
+  });
+  assert.equal(f.payMode, 'multi');
+  assert.equal(f.exact.sofi, '50.000');
+});
+
+test('editar: gasto en dólares conserva los montos en dólares', () => {
+  const f = roundTrip({ ...base, amountStr: '480', currency: 'USD', rate: 1230, payMode: 'multi', payAmts: { sofi: '300', yo: '180' }, splitMode: 'exact', exact: { yo: '100', sofi: '380' } });
+  assert.equal(f.amountStr, '480');
+  assert.equal(f.payAmts.sofi, '300');
 });
