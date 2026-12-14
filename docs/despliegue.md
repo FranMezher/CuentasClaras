@@ -35,6 +35,8 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 Solo la clave **publicable**. La clave secreta nunca va en la app.
 
+En Vercel, si la base se conectó con la integración de Supabase, no hace falta cargarlas a mano: el `buildCommand` de `vercel.json` usa `SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` cuando no hay variables `EXPO_PUBLIC_`.
+
 ## 3. Ingreso de usuarios (Authentication)
 
 - **URL Configuration:**

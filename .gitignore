@@ -44,3 +44,7 @@ yarn-error.*
 # Carpetas nativas generadas por Expo (no se editan a mano)
 /ios
 /android
+# Vercel (vercel link / env pull)
+.vercel
+.env*
+!.env.example
