@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { Avatar, Btn, FieldError, Header, IconBtn, Note, Screen, Segmented, T, isIOS } from '@/components/ui';
 import { CATEGORIES, categoryById, guessCategory, type CategoryId } from '@/lib/categories';
-import { rateOptions, resolveRate, type RateKind } from '@/lib/currency';
+import { rateOptions, ratesUpdatedLabel, resolveRate, type RateKind } from '@/lib/currency';
 import { calcExpense, type PayMode, type SplitMode } from '@/lib/expense';
 import { CURRENCY_NAME, CURRENCY_SYMBOL, addDays, centsToStr, cleanAmountInput, money, numberToStr, parseCents, parseNumber, shortDay, today, type Currency } from '@/lib/format';
 import { fullName, shortName, useGroup, useStore } from '@/state/store';
@@ -103,6 +103,7 @@ export default function AddExpense() {
   const [fxOpen, setFxOpen] = useState(false);
   const [fxKind, setFxKind] = useState<RateKind>('blue');
   const [manualRate, setManualRate] = useState('');
+  const [busy, setBusy] = useState(false);
 
   if (!group) return <Redirect href="/grupos" />;
 
@@ -132,27 +133,36 @@ export default function AddExpense() {
     setSplitMode(mode);
   };
 
-  const save = () => {
+  const save = async () => {
+    if (busy) return;
     if (!calc.ok) {
       setTried(true);
       if (calc.splitError) setOpen('split');
       else if (calc.payError) setOpen('pay');
       return;
     }
-    addExpense(group.id, {
-      description: desc.trim() || category.label,
-      category: category.id,
-      amount: calc.amount,
-      currency: cur,
-      rate: fx.rate ?? 1,
-      rateLabel: foreign ? fx.label : null,
-      payers: calc.payers,
-      split: calc.split,
-      splitMode,
-      spentOn: day,
-    });
-    flash('Gasto guardado');
-    router.back();
+    setBusy(true);
+    try {
+      await addExpense(group.id, {
+        description: desc.trim() || category.label,
+        category: category.id,
+        amount: calc.amount,
+        currency: cur,
+        rate: fx.rate ?? 1,
+        rateLabel: foreign ? fx.label : null,
+        rateSource: foreign ? fx.source : null,
+        payers: calc.payers,
+        split: calc.split,
+        splitMode,
+        spentOn: day,
+      });
+      flash('Gasto guardado');
+      router.back();
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'Algo salió mal. Probá de nuevo.', 'error');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const opts = rateOptions(cur);
@@ -162,7 +172,7 @@ export default function AddExpense() {
     <Screen
       topInset={!isIOS}
       header={<Header title="Nuevo gasto" subtitle={`${group.emoji} ${group.name}`} close />}
-      footer={<Btn label={calc.ok && foreign ? `Guardar · ${money(calc.baseAmount, base)}` : 'Guardar gasto'} onPress={save} />}
+      footer={<Btn label={busy ? 'Guardando…' : calc.ok && foreign ? `Guardar · ${money(calc.baseAmount, base)}` : 'Guardar gasto'} disabled={busy} onPress={save} />}
       contentStyle={{ gap: 14 }}>
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 8 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Moneda" onPress={() => setCurMenu(!curMenu)} style={{ height: 44, paddingLeft: 16, paddingRight: 10, borderRadius: 22, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
@@ -405,7 +415,11 @@ export default function AddExpense() {
             {money(calc.amount, cur)} = {fx.rate ? money(calc.baseAmount, base) : `${CURRENCY_SYMBOL[base]} ?`}
           </T>
           <Note kind={fx.rate ? 'pos' : 'neg'} icon={fx.rate ? 'check_circle' : 'error'}>
-            {fx.rate ? 'Cotización de referencia. Si pagaste a otro valor, escribilo a mano.' : 'No hay cotización para esta moneda. Escribí el valor a mano para seguir.'}
+            {!fx.rate
+              ? 'No hay cotización para esta moneda. Escribí el valor a mano para seguir.'
+              : ratesUpdatedLabel()
+                ? `Cotización de dolarapi.com, actualizada ${ratesUpdatedLabel()}. Si pagaste a otro valor, escribilo a mano.`
+                : 'Valor de referencia (sin conexión a la base). Si pagaste a otro valor, escribilo a mano.'}
           </Note>
           <View style={{ gap: 8 }}>
             {opts.map((o) => {
@@ -423,7 +437,7 @@ export default function AddExpense() {
                       {o.label}
                     </T>
                     <T size={13} w={600} color={c.ink2}>
-                      Valor de referencia
+                      {ratesUpdatedLabel() ? `Venta · ${ratesUpdatedLabel()}` : 'Valor de referencia'}
                     </T>
                   </View>
                   <T display w={700} size={20}>

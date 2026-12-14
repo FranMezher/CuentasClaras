@@ -1,7 +1,9 @@
 // 11 · Perfil: nombre, alias para cobrar, moneda preferida y apariencia.
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { Platform, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
+
+import { Icon } from '@/components/Icon';
 
 import { Avatar, Btn, IconBtn, List, SectionLabel, Screen, Segmented, T } from '@/components/ui';
 import { useStore } from '@/state/store';
@@ -11,7 +13,7 @@ const mono = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-
 
 export default function Profile() {
   const { c } = useAppTheme();
-  const { profile, updateProfile, signOut, flash } = useStore();
+  const { profile, updateProfile, signOut, flash, email, mode } = useStore();
   const input = { height: 30, fontSize: 17, padding: 0, color: c.ink, fontFamily: fonts.regular } as const;
 
   const copy = async () => {
@@ -46,6 +48,16 @@ export default function Profile() {
             style={input}
           />
         </View>
+        {!!email && (
+          <View style={{ paddingVertical: 10, paddingHorizontal: 16, backgroundColor: c.surface, gap: 2 }}>
+            <T size={12} w={650} color={c.ink2}>
+              Email
+            </T>
+            <T size={17} color={c.ink2} style={{ lineHeight: 30 }}>
+              {email}
+            </T>
+          </View>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingLeft: 16, paddingRight: 8, backgroundColor: c.surface }}>
           <View style={{ flex: 1, gap: 2 }}>
             <T size={12} w={650} color={c.ink2}>
@@ -93,13 +105,31 @@ export default function Profile() {
         />
       </View>
 
+      {mode === 'supabase' && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/integraciones')}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, borderRadius: 16, backgroundColor: c.surface, opacity: pressed ? 0.8 : 1 })}>
+          <Icon name="swap_horiz" size={22} color={c.ink2} />
+          <View style={{ flex: 1 }}>
+            <T size={16} w={600}>
+              Integraciones (API)
+            </T>
+            <T size={13} color={c.ink2}>
+              Cargá gastos desde planillas, bots o scripts
+            </T>
+          </View>
+          <Icon name="chevron_right" size={20} color={c.ink2} />
+        </Pressable>
+      )}
+
       <Btn
         label="Cerrar sesión"
         icon="logout"
         variant="danger"
         height={52}
-        onPress={() => {
-          signOut();
+        onPress={async () => {
+          await signOut();
           router.replace('/');
         }}
         style={{ borderRadius: 16 }}

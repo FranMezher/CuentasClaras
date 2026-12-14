@@ -1,15 +1,21 @@
-// Estado de la app en memoria. Cuando se conecte Supabase (etapas 2 a 5 del plan),
-// estas acciones pasan a leer y escribir en la base; las pantallas no cambian.
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+// Estado de la app. Dos implementaciones con la misma forma:
+//  - Supabase (si están las variables de entorno): sesión real, datos en la base y tiempo real.
+//  - Local (si no): todo en memoria, para probar la app sin backend.
+// Las pantallas solo usan useStore(), así que no les importa cuál está activa.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import type { SplitMode } from '@/lib/expense';
 import type { CategoryId } from '@/lib/categories';
+import { setStoredRates, type StoredRate } from '@/lib/currency';
+import type { SplitMode } from '@/lib/expense';
 import type { Currency } from '@/lib/format';
+import { getPref, setPref } from '@/lib/prefs';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { AVATAR_HUES, type ThemePreference } from '@/theme/theme';
 
+/** Id del usuario dentro de cada grupo. En Supabase se traduce a su id de miembro real. */
 export const ME = 'yo';
 
-export type Member = { id: string; name: string; hue: number; guest: boolean; alias?: string };
+export type Member = { id: string; name: string; hue: number; guest: boolean; alias?: string; role?: 'admin' | 'member' };
 
 export type Expense = {
   id: string;
@@ -21,21 +27,16 @@ export type Expense = {
   /** Cotización usada (moneda base por unidad); 1 si es la moneda base. */
   rate: number;
   rateLabel: string | null;
+  rateSource?: string | null;
   /** En moneda base, en centavos. */
   payers: Record<string, number>;
   split: Record<string, number>;
   splitMode: SplitMode;
   spentOn: string;
+  source?: 'app' | 'api';
 };
 
-export type Settlement = {
-  id: string;
-  from: string;
-  to: string;
-  amount: number;
-  method: 'transfer' | 'cash';
-  paidOn: string;
-};
+export type Settlement = { id: string; from: string; to: string; amount: number; method: 'transfer' | 'cash'; paidOn: string };
 
 export type Group = {
   id: string;
@@ -48,88 +49,346 @@ export type Group = {
   members: Member[];
   expenses: Expense[];
   settlements: Settlement[];
+  /** Solo en Supabase: el id real del usuario como miembro de este grupo. */
+  myMemberId?: string;
 };
 
 export type Profile = { name: string; alias: string; preferredCurrency: 'ARS' | 'USD'; theme: ThemePreference };
+export type NewGroup = Pick<Group, 'name' | 'emoji' | 'baseCurrency' | 'startsOn' | 'endsOn'>;
+export type ToastKind = 'ok' | 'error';
 
-type State = { signedIn: boolean; profile: Profile; groups: Group[] };
-
-const newId = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const inviteCode = () =>
-  Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-
-type Store = State & {
-  signIn: () => void;
-  signOut: () => void;
+export type Store = {
+  mode: 'local' | 'supabase';
+  /** false mientras se recupera la sesión guardada. */
+  ready: boolean;
+  signedIn: boolean;
+  email: string | null;
+  profile: Profile;
+  groups: Group[];
+  loading: boolean;
+  refresh: () => Promise<void>;
+  /** Solo en modo local: entrar sin cuenta. */
+  signInLocal: () => void;
+  signOut: () => Promise<void>;
   updateProfile: (p: Partial<Profile>) => void;
-  createGroup: (g: Pick<Group, 'name' | 'emoji' | 'baseCurrency' | 'startsOn' | 'endsOn'>) => string;
-  addGuest: (groupId: string, name: string) => void;
-  addExpense: (groupId: string, e: Omit<Expense, 'id'>) => void;
-  addSettlement: (groupId: string, s: Omit<Settlement, 'id'>) => void;
-  toast: string | null;
-  flash: (msg: string) => void;
+  createGroup: (g: NewGroup) => Promise<string>;
+  addGuest: (groupId: string, name: string) => Promise<void>;
+  addExpense: (groupId: string, e: Omit<Expense, 'id'>) => Promise<void>;
+  addSettlement: (groupId: string, s: Omit<Settlement, 'id'>) => Promise<void>;
+  toast: { message: string; kind: ToastKind } | null;
+  flash: (msg: string, kind?: ToastKind) => void;
 };
 
 const StoreContext = createContext<Store | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<State>({
-    signedIn: false,
-    profile: { name: '', alias: '', preferredCurrency: 'ARS', theme: 'system' },
-    groups: [],
-  });
-  const [toast, setToast] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+const newId = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const inviteCode = () =>
+  Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+const defaultProfile = (): Profile => ({ name: '', alias: '', preferredCurrency: 'ARS', theme: getPref<ThemePreference>('theme', 'system') });
 
-  const flash = useCallback((msg: string) => {
+function useToast() {
+  const [toast, setToast] = useState<Store['toast']>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const flash = useCallback((message: string, kind: ToastKind = 'ok') => {
     clearTimeout(timer.current);
-    setToast(msg);
-    timer.current = setTimeout(() => setToast(null), 2200);
+    setToast({ message, kind });
+    timer.current = setTimeout(() => setToast(null), kind === 'error' ? 3500 : 2200);
   }, []);
+  return { toast, flash };
+}
+
+// ------------------------------------------------------------------ modo local
+
+function LocalStoreProvider({ children }: { children: ReactNode }) {
+  const [signedIn, setSignedIn] = useState(false);
+  const [profile, setProfile] = useState<Profile>(defaultProfile);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const { toast, flash } = useToast();
 
   const updateGroup = useCallback((id: string, fn: (g: Group) => Group) => {
-    setState((s) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? fn(g) : g)) }));
+    setGroups((gs) => gs.map((g) => (g.id === id ? fn(g) : g)));
   }, []);
 
   const value = useMemo<Store>(
     () => ({
-      ...state,
+      mode: 'local',
+      ready: true,
+      signedIn,
+      email: null,
+      profile,
+      groups,
+      loading: false,
       toast,
       flash,
-      signIn: () => setState((s) => ({ ...s, signedIn: true })),
-      signOut: () => setState((s) => ({ ...s, signedIn: false })),
-      updateProfile: (p) => setState((s) => ({ ...s, profile: { ...s.profile, ...p } })),
-      createGroup: (g) => {
+      refresh: async () => {},
+      signInLocal: () => setSignedIn(true),
+      signOut: async () => setSignedIn(false),
+      updateProfile: (p) => {
+        if (p.theme) setPref('theme', p.theme);
+        setProfile((x) => ({ ...x, ...p }));
+      },
+      createGroup: async (g) => {
         const id = newId('g');
-        const group: Group = {
-          ...g,
-          id,
-          inviteCode: inviteCode(),
-          members: [{ id: ME, name: '', hue: 255, guest: false }],
-          expenses: [],
-          settlements: [],
-        };
-        setState((s) => ({ ...s, groups: [group, ...s.groups] }));
+        setGroups((gs) => [
+          { ...g, id, inviteCode: inviteCode(), members: [{ id: ME, name: '', hue: 255, guest: false, role: 'admin' }], expenses: [], settlements: [] },
+          ...gs,
+        ]);
         return id;
       },
-      addGuest: (groupId, name) =>
+      addGuest: async (groupId, name) =>
         updateGroup(groupId, (g) => ({
           ...g,
-          members: [
-            ...g.members,
-            { id: newId('m'), name, hue: AVATAR_HUES[g.members.length % AVATAR_HUES.length], guest: true },
-          ],
+          members: [...g.members, { id: newId('m'), name, hue: AVATAR_HUES[g.members.length % AVATAR_HUES.length], guest: true }],
         })),
-      addExpense: (groupId, e) =>
-        updateGroup(groupId, (g) => ({ ...g, expenses: [...g.expenses, { ...e, id: newId('e') }] })),
-      addSettlement: (groupId, t) =>
-        updateGroup(groupId, (g) => ({ ...g, settlements: [...g.settlements, { ...t, id: newId('p') }] })),
+      addExpense: async (groupId, e) => updateGroup(groupId, (g) => ({ ...g, expenses: [...g.expenses, { ...e, id: newId('e') }] })),
+      addSettlement: async (groupId, t) => updateGroup(groupId, (g) => ({ ...g, settlements: [...g.settlements, { ...t, id: newId('p') }] })),
     }),
-    [state, toast, flash, updateGroup],
+    [signedIn, profile, groups, toast, flash, updateGroup],
   );
-
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
+
+// ------------------------------------------------------------------ modo Supabase
+
+const GROUP_SELECT = `
+  id, name, emoji, base_currency, starts_on, ends_on, invite_code, created_at,
+  group_members (id, user_id, display_name, hue, role, joined_at),
+  expenses (id, description, category, amount, currency, exchange_rate, rate_source, split_type, spent_on, source, created_at, deleted_at,
+    expense_payers (member_id, amount), expense_shares (member_id, amount)),
+  settlements (id, from_member, to_member, amount, method, paid_on, created_at)`;
+
+const RATE_LABELS: Record<string, string> = { blue: 'Dólar blue', oficial: 'Dólar oficial', ref: 'Cotización', manual: 'Valor a mano', guardado: 'Último guardado' };
+
+// Filas de PostgREST sin tipos generados todavía (ver docs/pendientes-backend.md, parte 1).
+function mapGroup(row: any, uid: string, aliases: Record<string, string>): Group {
+  const mine = row.group_members.find((m: any) => m.user_id === uid)?.id as string | undefined;
+  const id = (memberId: string) => (memberId === mine ? ME : memberId);
+  const byMember = (rows: any[]) => Object.fromEntries(rows.map((r) => [id(r.member_id), Number(r.amount)]));
+  return {
+    id: row.id,
+    name: row.name,
+    emoji: row.emoji ?? '👥',
+    baseCurrency: row.base_currency,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    inviteCode: row.invite_code,
+    myMemberId: mine,
+    members: [...row.group_members]
+      .sort((a: any, b: any) => (a.joined_at < b.joined_at ? -1 : 1))
+      .map((m: any) => ({ id: id(m.id), name: m.display_name, hue: m.hue, guest: !m.user_id, role: m.role, alias: m.user_id ? aliases[m.user_id] : undefined })),
+    expenses: row.expenses
+      .filter((e: any) => !e.deleted_at)
+      .sort((a: any, b: any) => (a.created_at < b.created_at ? -1 : 1))
+      .map((e: any) => ({
+        id: e.id,
+        description: e.description,
+        category: e.category ?? 'otros',
+        amount: Number(e.amount),
+        currency: e.currency,
+        rate: e.exchange_rate ? Number(e.exchange_rate) : 1,
+        rateLabel: e.rate_source ? (RATE_LABELS[e.rate_source] ?? null) : null,
+        rateSource: e.rate_source,
+        payers: byMember(e.expense_payers),
+        split: byMember(e.expense_shares),
+        splitMode: e.split_type === 'percentage' ? 'pct' : e.split_type,
+        spentOn: e.spent_on,
+        source: e.source,
+      })),
+    settlements: [...row.settlements]
+      .sort((a: any, b: any) => (a.created_at < b.created_at ? -1 : 1))
+      .map((s: any) => ({ id: s.id, from: id(s.from_member), to: id(s.to_member), amount: Number(s.amount), method: s.method, paidOn: s.paid_on })),
+  };
+}
+
+function RemoteStoreProvider({ children }: { children: ReactNode }) {
+  const sb = supabase!;
+  const [ready, setReady] = useState(false);
+  const [uid, setUid] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+  const [profile, setProfile] = useState<Profile>(defaultProfile);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [loading, setLoading] = useState(false);
+  const { toast, flash } = useToast();
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const groupsRef = useRef(groups);
+  useEffect(() => {
+    groupsRef.current = groups;
+  }, [groups]);
+
+  // Sesión: la guardada al abrir y los cambios (ingreso, salida, renovación).
+  useEffect(() => {
+    sb.auth.getSession().then(({ data }) => {
+      setUid(data.session?.user.id ?? null);
+      setEmail(data.session?.user.email ?? null);
+      setReady(true);
+    });
+    const { data } = sb.auth.onAuthStateChange((_event, session) => {
+      setUid(session?.user.id ?? null);
+      setEmail(session?.user.email ?? null);
+    });
+    return () => data.subscription.unsubscribe();
+  }, [sb]);
+
+  const refresh = useCallback(async () => {
+    if (!uid) return;
+    setLoading(true);
+    try {
+      const [{ data: prof }, { data: rows, error }, { data: rates }] = await Promise.all([
+        sb.from('profiles').select('display_name, alias, default_currency').eq('id', uid).maybeSingle(),
+        sb.from('groups').select(GROUP_SELECT).is('archived_at', null).order('created_at', { ascending: false }),
+        sb.from('exchange_rates').select('currency, kind, rate, fetched_at'),
+      ]);
+      if (error) throw error;
+      if (rates) setStoredRates(rates as StoredRate[]);
+      if (prof) {
+        setProfile((p) => ({
+          ...p,
+          name: prof.display_name ?? '',
+          alias: prof.alias ?? '',
+          preferredCurrency: prof.default_currency === 'USD' ? 'USD' : 'ARS',
+        }));
+      }
+      const userIds = [...new Set((rows ?? []).flatMap((g) => g.group_members.map((m) => m.user_id)).filter((x): x is string => !!x && x !== uid))];
+      const aliases: Record<string, string> = {};
+      if (userIds.length) {
+        const { data: others } = await sb.from('profiles').select('id, alias').in('id', userIds);
+        for (const o of others ?? []) if (o.alias) aliases[o.id] = o.alias;
+      }
+      setGroups((rows ?? []).map((r) => mapGroup(r, uid, aliases)));
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'No pudimos cargar tus grupos.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [sb, uid, flash]);
+
+  // Al entrar, cargar todo; y recargar cuando otro miembro cambia algo (tiempo real).
+  useEffect(() => {
+    if (!uid) return;
+    // Primera carga apenas hay sesión (fuera del render del efecto).
+    let t: ReturnType<typeof setTimeout> | undefined = setTimeout(refresh, 0);
+    const later = () => {
+      clearTimeout(t);
+      t = setTimeout(refresh, 400);
+    };
+    const channel = sb.channel('cambios-de-grupos');
+    for (const table of ['groups', 'group_members', 'expenses', 'expense_shares', 'settlements']) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, later);
+    }
+    channel.subscribe();
+    return () => {
+      clearTimeout(t);
+      sb.removeChannel(channel);
+    };
+  }, [sb, uid, refresh]);
+
+  const rpc = useCallback(
+    async <T,>(fn: string, args: Record<string, unknown>): Promise<T> => {
+      const { data, error } = await sb.rpc(fn, args);
+      if (error) throw new Error(error.message);
+      return data as T;
+    },
+    [sb],
+  );
+
+  /** 'yo' → id real de miembro en ese grupo. */
+  const dbId = useCallback((groupId: string, memberId: string) => {
+    if (memberId !== ME) return memberId;
+    const g = groupsRef.current.find((x) => x.id === groupId);
+    if (!g?.myMemberId) throw new Error('No sos miembro de este grupo.');
+    return g.myMemberId;
+  }, []);
+  const remap = useCallback(
+    (groupId: string, o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [dbId(groupId, k), v])),
+    [dbId],
+  );
+
+  const value = useMemo<Store>(
+    () => ({
+      mode: 'supabase',
+      ready,
+      signedIn: !!uid,
+      email,
+      profile,
+      // Al cerrar sesión no se muestran los grupos de la sesión anterior.
+      groups: uid ? groups : [],
+      loading,
+      toast,
+      flash,
+      refresh,
+      signInLocal: () => {},
+      signOut: async () => {
+        await sb.auth.signOut();
+      },
+      updateProfile: (p) => {
+        if (p.theme) setPref('theme', p.theme);
+        setProfile((x) => {
+          const next = { ...x, ...p };
+          if (uid && ('name' in p || 'alias' in p || 'preferredCurrency' in p)) {
+            // Guarda en la base medio segundo después de dejar de escribir.
+            clearTimeout(saveTimer.current);
+            saveTimer.current = setTimeout(async () => {
+              const { error } = await sb
+                .from('profiles')
+                .update({ display_name: next.name.trim() || 'Sin nombre', alias: next.alias || null, default_currency: next.preferredCurrency })
+                .eq('id', uid);
+              if (error) flash('No pudimos guardar tu perfil.', 'error');
+            }, 500);
+          }
+          return next;
+        });
+      },
+      createGroup: async (g) => {
+        const id = await rpc<string>('create_group', {
+          p_name: g.name,
+          p_emoji: g.emoji,
+          p_base_currency: g.baseCurrency,
+          p_starts_on: g.startsOn,
+          p_ends_on: g.endsOn,
+        });
+        await refresh();
+        return id;
+      },
+      addGuest: async (groupId, name) => {
+        await rpc('add_guest', { p_group: groupId, p_display_name: name });
+        await refresh();
+      },
+      addExpense: async (groupId, e) => {
+        const g = groupsRef.current.find((x) => x.id === groupId);
+        const foreign = g && e.currency !== g.baseCurrency;
+        await rpc('create_expense', {
+          p_group: groupId,
+          p_description: e.description,
+          p_amount: e.amount,
+          p_currency: e.currency,
+          p_split_type: e.splitMode === 'pct' ? 'percentage' : e.splitMode,
+          p_payers: remap(groupId, e.payers),
+          p_shares: remap(groupId, e.split),
+          p_exchange_rate: foreign ? e.rate : null,
+          p_rate_source: foreign ? (e.rateSource ?? 'manual') : null,
+          p_category: e.category,
+          p_spent_on: e.spentOn,
+        });
+        await refresh();
+      },
+      addSettlement: async (groupId, t) => {
+        await rpc('record_settlement', {
+          p_group: groupId,
+          p_from: dbId(groupId, t.from),
+          p_to: dbId(groupId, t.to),
+          p_amount: t.amount,
+          p_method: t.method,
+          p_paid_on: t.paidOn,
+        });
+        await refresh();
+      },
+    }),
+    [ready, uid, email, profile, groups, loading, toast, flash, refresh, sb, rpc, remap, dbId],
+  );
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export const StoreProvider = isSupabaseConfigured ? RemoteStoreProvider : LocalStoreProvider;
 
 export function useStore(): Store {
   const s = useContext(StoreContext);
@@ -150,7 +409,7 @@ export function shortName(m: Member | undefined): string {
 
 /** Nombre completo; para el usuario usa el del perfil. */
 export function fullName(m: Member, profile: Profile): string {
-  if (m.id === ME) return profile.name.trim() || 'Vos';
+  if (m.id === ME) return profile.name.trim() || m.name || 'Vos';
   return m.name;
 }
 

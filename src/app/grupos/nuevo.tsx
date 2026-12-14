@@ -39,29 +39,37 @@ export default function NewGroup() {
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(addDays(today(), 6));
   const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
   const err = tried && !name.trim();
 
-  const submit = () => {
+  const submit = async () => {
     if (!name.trim()) {
       setTried(true);
       return;
     }
-    const id = createGroup({
-      name: name.trim(),
-      emoji,
-      baseCurrency: cur,
-      startsOn: withDates ? from : null,
-      endsOn: withDates ? (to < from ? from : to) : null,
-    });
-    flash('Grupo creado');
-    router.replace({ pathname: '/grupo/[id]/invitar', params: { id } });
+    setBusy(true);
+    try {
+      const id = await createGroup({
+        name: name.trim(),
+        emoji,
+        baseCurrency: cur,
+        startsOn: withDates ? from : null,
+        endsOn: withDates ? (to < from ? from : to) : null,
+      });
+      flash('Grupo creado');
+      router.replace({ pathname: '/grupo/[id]/invitar', params: { id } });
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'Algo salió mal. Probá de nuevo.', 'error');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Screen
       topInset={!isIOS}
       header={<Header title="Nuevo grupo" close />}
-      footer={<Btn label="Crear grupo" onPress={submit} />}
+      footer={<Btn label={busy ? 'Creando…' : 'Crear grupo'} disabled={busy} onPress={submit} />}
       contentStyle={{ gap: 22, paddingTop: 8 }}>
       <View style={{ alignItems: 'center', gap: 14 }}>
         <View style={{ width: 88, height: 88, borderRadius: 26, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>

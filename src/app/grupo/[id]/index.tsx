@@ -21,7 +21,8 @@ function itemsOf(g: Group): Item[] {
     const who = ps.length > 1 ? `Pagaron ${joinNames(ps.map(name))}` : ps[0] === ME ? 'Pagaste vos' : `Pagó ${name(ps[0])}`;
     const mode = { equal: '', shares: ' · por partes', pct: ' · por %', exact: ' · montos exactos' }[e.splitMode];
     const mine = e.split[ME] ?? 0;
-    items.push({ key: e.id, date: e.spentOn, order: i, icon: cat.icon, hue: cat.hue, title: e.description, sub: `${who} · ${money(e.amount, e.currency)}${mode}`, rLabel: mine ? 'Te toca' : 'No participás', rAmt: mine ? money(mine, g.baseCurrency) : '' });
+    const api = e.source === 'api' ? ' · cargado por API' : '';
+    items.push({ key: e.id, date: e.spentOn, order: i, icon: cat.icon, hue: cat.hue, title: e.description, sub: `${who} · ${money(e.amount, e.currency)}${mode}${api}`, rLabel: mine ? 'Te toca' : 'No participás', rAmt: mine ? money(mine, g.baseCurrency) : '' });
   });
   g.settlements.forEach((t, i) => {
     const title = t.from === ME ? `Le pagaste a ${name(t.to)}` : t.to === ME ? `${name(t.from)} te pagó` : `${name(t.from)} le pagó a ${name(t.to)}`;

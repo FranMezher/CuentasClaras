@@ -21,7 +21,9 @@ SplashScreen.preventAutoHideAsync();
 
 function Root() {
   const { c, dark } = useAppTheme();
-  const { toast } = useStore();
+  const { toast, ready } = useStore();
+  // Mientras se recupera la sesión guardada, solo el fondo (sin parpadeo de la bienvenida).
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
@@ -29,8 +31,9 @@ function Root() {
         <Stack.Screen name="grupos/nuevo" options={{ presentation: 'modal' }} />
         <Stack.Screen name="grupo/[id]/gasto" options={{ presentation: 'modal' }} />
         <Stack.Screen name="grupo/[id]/saldar" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="ingresar" options={{ presentation: 'modal' }} />
       </Stack>
-      <Toast message={toast} />
+      <Toast toast={toast} />
     </View>
   );
 }

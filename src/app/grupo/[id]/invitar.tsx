@@ -15,12 +15,12 @@ export default function Invite() {
   const { c } = useAppTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const group = useGroup(id);
-  const { addGuest, flash, profile } = useStore();
+  const { addGuest, flash, profile, mode } = useStore();
   const [guest, setGuest] = useState('');
   if (!group) return <Redirect href="/grupos" />;
 
   const url = inviteUrl(group.inviteCode);
-  const add = () => {
+  const add = async () => {
     const name = guest.trim();
     if (!name) {
       flash('Escribí un nombre');
@@ -30,9 +30,13 @@ export default function Invite() {
       flash(`${name} ya está en el grupo`);
       return;
     }
-    addGuest(group.id, name);
-    setGuest('');
-    flash(`${name} se sumó sin cuenta`);
+    try {
+      await addGuest(group.id, name);
+      setGuest('');
+      flash(`${name} se sumó sin cuenta`);
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'Algo salió mal. Probá de nuevo.', 'error');
+    }
   };
   const copy = async () => {
     await Clipboard.setStringAsync(url);
@@ -53,6 +57,11 @@ export default function Invite() {
           <T size={14} color={c.ink2} style={{ marginTop: 4, textAlign: 'center' }}>
             Mandales el link para que se unan.
           </T>
+          {mode === 'local' && (
+            <T size={12} color={c.warn} style={{ marginTop: 6, textAlign: 'center' }}>
+              Modo local: el link funciona cuando la app esté conectada a Supabase.
+            </T>
+          )}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%', backgroundColor: c.surface2, borderRadius: 12, padding: 4, paddingLeft: 14 }}>
           <T size={14} numberOfLines={1} style={{ flex: 1, fontFamily: mono }}>

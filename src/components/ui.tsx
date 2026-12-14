@@ -315,16 +315,20 @@ export function Screen({ header, footer, children, scroll = true, contentStyle, 
   );
 }
 
-export function Toast({ message }: { message: string | null }) {
+export function Toast({ toast }: { toast: { message: string; kind: 'ok' | 'error' } | null }) {
   const { c } = useAppTheme();
   const insets = useSafeAreaInsets();
-  if (!message) return null;
+  if (!toast) return null;
+  const error = toast.kind === 'error';
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 100, alignItems: 'center' }}>
-      <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.ink, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 14, ...shadow(2) }}>
-        <Icon name="check_circle" size={20} color={c.bg} />
-        <T size={15} w={650} color={c.bg}>
-          {message}
+    <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 100, alignItems: 'center' }}>
+      <View
+        accessibilityLiveRegion="polite"
+        accessibilityRole="alert"
+        style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: error ? c.neg : c.ink, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 14, maxWidth: 520, ...shadow(2) }}>
+        <Icon name={error ? 'error' : 'check_circle'} size={20} color={error ? '#fff' : c.bg} />
+        <T size={15} w={650} color={error ? '#fff' : c.bg} style={{ flexShrink: 1 }}>
+          {toast.message}
         </T>
       </View>
     </View>

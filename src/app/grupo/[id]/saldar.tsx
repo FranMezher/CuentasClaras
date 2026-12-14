@@ -26,6 +26,7 @@ export default function Settle() {
   const [method, setMethod] = useState<'transfer' | 'cash'>(alias ? 'transfer' : 'cash');
   const [copied, setCopied] = useState(false);
   const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   if (!group || !debt || !to) return <Redirect href="/grupos" />;
   const from = group.members.find((m) => m.id === de)!;
@@ -41,18 +42,25 @@ export default function Settle() {
     setCopied(true);
     flash('Alias copiado');
   };
-  const register = () => {
+  const register = async () => {
     if (!amt || amt > debt.amount) {
       setTried(true);
       return;
     }
-    addSettlement(group.id, { from: debt.from, to: debt.to, amount: amt, method, paidOn: today() });
-    flash('Pago registrado');
-    router.back();
+    setBusy(true);
+    try {
+      await addSettlement(group.id, { from: debt.from, to: debt.to, amount: amt, method, paidOn: today() });
+      flash('Pago registrado');
+      router.back();
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'Algo salió mal. Probá de nuevo.', 'error');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <Screen topInset={!isIOS} header={<Header title="Saldar deuda" close />} footer={<Btn label="Registrar pago" onPress={register} />} contentStyle={{ gap: 18, paddingTop: 8 }}>
+    <Screen topInset={!isIOS} header={<Header title="Saldar deuda" close />} footer={<Btn label={busy ? 'Registrando…' : 'Registrar pago'} disabled={busy} onPress={register} />} contentStyle={{ gap: 18, paddingTop: 8 }}>
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Avatar name={fullName(from, profile)} hue={from.hue} size={56} />
