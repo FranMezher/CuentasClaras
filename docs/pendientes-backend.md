@@ -8,16 +8,16 @@ Orden sugerido: 1 → 2 → 3 → 4 → 5, y la API (6) cuando las funciones de 
 
 ## 1. Esquema: correcciones a la migración inicial
 
-Va en una migración nueva (`supabase/migrations/0002_...sql`), sin tocar la `0001`.
+Hecho en [0002_correcciones_esquema.sql](../supabase/migrations/0002_correcciones_esquema.sql), probado con `npm run test:db` ([supabase/tests/esquema.test.mjs](../supabase/tests/esquema.test.mjs)).
 
-- [ ] **Alta automática de perfil.** Un trigger en `auth.users` que cree la fila en `profiles` al registrarse. Hoy nada la crea.
-- [ ] **`settlements`:** agregar `method` (`transfer` | `cash`) y `paid_on date`. La app los usa y la tabla no los tiene.
-- [ ] **`expenses.rate_source`:** sumar `ref`, que es lo que usa la app para el peso chileno y el real. Hoy el `check` lo rechazaría.
-- [ ] **`group_members`:** agregar `color` (o `hue`) para el avatar y `role` (`admin` | `member`).
-- [ ] **Permisos más finos.** La política `"miembros de mis grupos"` es `for all`: hoy cualquier miembro puede borrar o editar a otros. Separarla en `select`, `insert`, `update` y `delete`, y dejar el borrado solo al admin.
-- [ ] **Gastos borrados.** `deleted_at` existe pero nada lo filtra. Excluirlos en las consultas, o con una vista `active_expenses`.
-- [ ] **Datos de origen.** Columnas `source` (`app` | `api`) y `external_id` en `expenses`, con `unique (group_id, external_id)`. Sirven para la API (sección 6) y para evitar duplicados.
-- [ ] **Tipos de TypeScript.** Generarlos con `supabase gen types typescript` en `src/lib/database.types.ts` y regenerarlos con cada migración.
+- [x] **Alta automática de perfil.** Un trigger en `auth.users` que cree la fila en `profiles` al registrarse. Hoy nada la crea.
+- [x] **`settlements`:** agregar `method` (`transfer` | `cash`) y `paid_on date`. La app los usa y la tabla no los tiene.
+- [x] **`expenses.rate_source`:** sumar `ref`, que es lo que usa la app para el peso chileno y el real. Hoy el `check` lo rechazaría.
+- [x] **`group_members`:** agregar `hue` (color del avatar) y `role` (`admin` | `member`). Además, un miembro con gastos ya no se puede borrar (antes se borraban sus pagos en cascada y los balances quedaban mal).
+- [x] **Permisos más finos.** La política `"miembros de mis grupos"` era `for all`: cualquier miembro podía borrar o editar a otros. Quedó separada: cualquier miembro suma invitados, y solo el admin edita o quita miembros y edita el grupo.
+- [x] **Gastos borrados.** `deleted_at` existe pero nada lo filtra. Excluirlos en las consultas, o con una vista `active_expenses`.
+- [x] **Datos de origen.** Columnas `source` (`app` | `api`) y `external_id` en `expenses`, con `unique (group_id, external_id)`. Sirven para la API (sección 6) y para evitar duplicados.
+- [ ] **Tipos de TypeScript.** Generarlos con `supabase gen types typescript` en `src/lib/database.types.ts` y regenerarlos con cada migración. *Pendiente: necesita el proyecto de Supabase vinculado (o Docker para la base local).*
 
 ## 2. Ingreso de usuarios (etapa 2 del plan)
 

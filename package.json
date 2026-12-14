@@ -33,6 +33,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
@@ -47,7 +48,8 @@
     "lint": "expo lint",
     "build:web": "expo export --platform web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types src/lib/*.test.ts"
+    "test": "node --test --experimental-strip-types src/lib/*.test.ts",
+    "test:db": "node supabase/tests/esquema.test.mjs"
   },
   "private": true
 }

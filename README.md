@@ -25,6 +25,7 @@ npm run web                  # o npm run ios / npm run android
 | --- | --- |
 | `npm run web` | Levanta la app en el navegador |
 | `npm test` | Corre las pruebas de la lógica de balances |
+| `npm run test:db` | Prueba las migraciones y los permisos en un Postgres en memoria |
 | `npm run typecheck` | Revisa los tipos de TypeScript |
 | `npm run lint` | Revisa el estilo del código |
 | `npm run build:web` | Genera la web en `dist/` (lo usa Vercel) |
@@ -32,7 +33,7 @@ npm run web                  # o npm run ios / npm run android
 ## Configurar Supabase
 
 1. Crear un proyecto en Supabase (o desde el Marketplace de Vercel).
-2. Correr `supabase/migrations/0001_esquema_inicial.sql` en el editor SQL.
+2. Correr las migraciones de `supabase/migrations/` en orden (`0001`, `0002`, ...) en el editor SQL.
 3. Copiar la URL y la clave publicable en `.env.local` y en las variables de entorno de Vercel.
 
 ## Plan del MVP
