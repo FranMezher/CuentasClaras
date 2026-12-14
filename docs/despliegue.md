@@ -42,15 +42,16 @@ En Vercel, si la base se conectó con la integración de Supabase, no hace falta
 - **URL Configuration:**
   - Site URL: la URL de la web en Vercel.
   - Redirect URLs: esa misma URL, `cuentasclaras://**` (iPhone y Android) y, para desarrollo, `exp://**` y `http://localhost:8081`.
-- **Email:** en *Email Templates → Magic Link*, agregar el código para que la pantalla "Entrar con email" funcione:
-
-  ```html
-  <p>Tu código para entrar a Cuentas Claras es: <strong>{{ .Token }}</strong></p>
-  ```
-
-  Para producción, configurar un SMTP propio: el de Supabase tiene un límite muy bajo de mails por hora.
-- **Google:** crear un OAuth Client ID (tipo Web) en Google Cloud y cargar el Client ID y el secreto en *Providers → Google*.
-- **Apple:**
+- **Email y contraseña** (el ingreso principal): registro con email, usuario y contraseña (migración `0006`).
+  - Si *Confirm email* está apagado (*Sign In / Providers → Email*), se entra apenas se crea la cuenta. Si está prendido, Supabase manda un mail para confirmar y la app lo avisa.
+  - "Me olvidé la contraseña" manda un link que vuelve a `/nueva-clave`: tiene que estar permitido en Redirect URLs.
+  - Para producción, configurar un SMTP propio: el de Supabase manda muy pocos mails por hora y no deja editar las plantillas.
+- **Google y Apple:** los botones aparecen solos en la bienvenida cuando el proveedor está activo en Supabase (la app lo consulta en `/auth/v1/settings`).
+- **Google:**
+  1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials): crear un proyecto, configurar la pantalla de consentimiento (externa) y crear un *OAuth Client ID* de tipo **Web application**.
+  2. En *Authorized redirect URIs*, poner la *Callback URL* que muestra Supabase en *Providers → Google* (`https://<ref>.supabase.co/auth/v1/callback`).
+  3. Copiar el Client ID y el Client Secret en *Providers → Google* y activarlo.
+- **Apple** (necesita la cuenta paga de Apple Developer):
   - En iPhone se usa el inicio nativo: agregar el bundle id `com.franmezher.cuentasclaras` en *Providers → Apple → Client IDs*.
   - Para Android y web, configurar además un Services ID con su clave (`.p8`).
 

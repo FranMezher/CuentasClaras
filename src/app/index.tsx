@@ -1,11 +1,11 @@
-// 01 · Bienvenida e ingreso con Apple, Google o email (Supabase Auth).
+// 01 · Bienvenida: crear cuenta o entrar con email y contraseña; Apple y Google si están activos en Supabase.
 // Sin Supabase configurado, los botones entran en modo local (datos en memoria).
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Btn, Logo, Screen, T, shadow } from '@/components/ui';
-import { signInWithProvider } from '@/lib/auth';
+import { enabledProviders, signInWithProvider } from '@/lib/auth';
 import { getPref } from '@/lib/prefs';
 import { useStore } from '@/state/store';
 import { AVATAR_INK, avatarColor, useAppTheme } from '@/theme/theme';
@@ -14,6 +14,15 @@ export default function Welcome() {
   const { c } = useAppTheme();
   const { signedIn, signInLocal, mode, flash } = useStore();
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
+  const [providers, setProviders] = useState({ google: false, apple: false });
+  useEffect(() => {
+    if (mode !== 'supabase') return;
+    let alive = true;
+    enabledProviders().then((p) => alive && setProviders(p));
+    return () => {
+      alive = false;
+    };
+  }, [mode]);
   if (signedIn) {
     // Si llegó por un link de invitación antes de ingresar, vuelve a esa invitación.
     const pending = getPref<string | null>('pendingInvite', null);
@@ -31,7 +40,7 @@ export default function Welcome() {
       setBusy(null);
     }
   };
-  const email = () => (mode === 'local' ? signInLocal() : router.push('/ingresar'));
+  const email = (modo: 'crear' | 'entrar') => (mode === 'local' ? signInLocal() : router.push({ pathname: '/ingresar', params: { modo } }));
 
   return (
     <Screen
@@ -39,9 +48,12 @@ export default function Welcome() {
       contentStyle={{ paddingHorizontal: 24, paddingTop: 16, maxWidth: 460 }}
       footer={
         <View style={{ gap: 10, maxWidth: 412, width: '100%', alignSelf: 'center' }}>
-          <Btn label={busy === 'apple' ? 'Abriendo Apple…' : 'Continuar con Apple'} variant="ink" height={52} disabled={!!busy} onPress={() => provider('apple')} />
-          <Btn label={busy === 'google' ? 'Abriendo Google…' : 'Continuar con Google'} variant="surface" height={52} disabled={!!busy} onPress={() => provider('google')} style={{ borderWidth: 1.5, borderColor: c.line }} />
-          <Btn label="Entrar con email" variant="ghost" height={52} disabled={!!busy} onPress={email} />
+          {providers.apple && <Btn label={busy === 'apple' ? 'Abriendo Apple…' : 'Continuar con Apple'} variant="ink" height={52} disabled={!!busy} onPress={() => provider('apple')} />}
+          {providers.google && (
+            <Btn label={busy === 'google' ? 'Abriendo Google…' : 'Continuar con Google'} variant="surface" height={52} disabled={!!busy} onPress={() => provider('google')} style={{ borderWidth: 1.5, borderColor: c.line }} />
+          )}
+          <Btn label="Crear cuenta" variant={providers.apple || providers.google ? 'soft' : 'primary'} height={52} disabled={!!busy} onPress={() => email('crear')} />
+          <Btn label="Ya tengo cuenta" variant="ghost" height={52} disabled={!!busy} onPress={() => email('entrar')} />
           {mode === 'local' && (
             <T size={12} color={c.warn} style={{ textAlign: 'center' }}>
               Modo local: falta configurar Supabase, los datos no se guardan.

@@ -53,7 +53,7 @@ export type Group = {
   myMemberId?: string;
 };
 
-export type Profile = { name: string; alias: string; preferredCurrency: 'ARS' | 'USD'; theme: ThemePreference };
+export type Profile = { name: string; alias: string; preferredCurrency: 'ARS' | 'USD'; theme: ThemePreference; /** Elegido al registrarse; no se edita. */ username?: string | null };
 export type NewGroup = Pick<Group, 'name' | 'emoji' | 'baseCurrency' | 'startsOn' | 'endsOn'>;
 export type ToastKind = 'ok' | 'error';
 
@@ -248,7 +248,7 @@ function RemoteStoreProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       const [{ data: prof }, { data: rows, error }, { data: rates }] = await Promise.all([
-        sb.from('profiles').select('display_name, alias, default_currency').eq('id', uid).maybeSingle(),
+        sb.from('profiles').select('display_name, alias, default_currency, username').eq('id', uid).maybeSingle(),
         sb.from('groups').select(GROUP_SELECT).is('archived_at', null).order('created_at', { ascending: false }),
         sb.from('exchange_rates').select('currency, kind, rate, fetched_at'),
       ]);
@@ -260,6 +260,7 @@ function RemoteStoreProvider({ children }: { children: ReactNode }) {
           name: prof.display_name ?? '',
           alias: prof.alias ?? '',
           preferredCurrency: prof.default_currency === 'USD' ? 'USD' : 'ARS',
+          username: prof.username ?? null,
         }));
       }
       const userIds = [...new Set((rows ?? []).flatMap((g) => g.group_members.map((m) => m.user_id)).filter((x): x is string => !!x && x !== uid))];

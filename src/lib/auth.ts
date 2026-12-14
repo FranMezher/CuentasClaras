@@ -62,33 +62,76 @@ async function signInWithAppleNative(): Promise<boolean> {
   return true;
 }
 
-export async function sendEmailCode(email: string): Promise<void> {
-  // En la web, el link del mail vuelve a esta misma página (si está en las Redirect URLs de Supabase;
-  // si no, Supabase usa la Site URL). En el teléfono se entra con el código.
-  const emailRedirectTo = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : undefined;
-  const { error } = await supabase!.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo } });
-  if (error) throw new Error(error.message);
+// ── Email, usuario y contraseña ───────────────────────────────────────────────
+
+export const USERNAME = /^[a-z0-9_.]{3,20}$/;
+export const MIN_PASSWORD = 8;
+
+/** Dónde vuelve un link de Supabase (confirmar cuenta, cambiar contraseña). */
+function returnUrl(path: string): string {
+  return Platform.OS === 'web' && typeof window !== 'undefined' ? `${window.location.origin}${path}` : Linking.createURL(path);
 }
 
-export async function verifyEmailCode(email: string, token: string): Promise<void> {
-  const { error } = await supabase!.auth.verifyOtp({ email, token, type: 'email' });
-  if (error) throw new Error(error.message.includes('expired') || error.message.includes('invalid') ? 'El código no es válido o venció. Pedí uno nuevo.' : error.message);
+/** Los mensajes de Supabase vienen en inglés: los más comunes, en castellano. */
+function authError(message: string): Error {
+  const m = message.toLowerCase();
+  if (m.includes('invalid login credentials')) return new Error('El email o la contraseña no son correctos.');
+  if (m.includes('email not confirmed')) return new Error('Todavía no confirmaste tu email. Buscá el mail que te mandamos.');
+  if (m.includes('already registered') || m.includes('already exists')) return new Error('Ya hay una cuenta con ese email. Entrá con tu contraseña.');
+  if (m.includes('password should be') || m.includes('weak')) return new Error(`La contraseña tiene que tener al menos ${MIN_PASSWORD} caracteres.`);
+  if (m.includes('rate limit') || m.includes('too many')) return new Error('Demasiados intentos. Esperá unos minutos y probá de nuevo.');
+  if (m.includes('database error saving new user')) return new Error('Ese usuario ya está tomado. Probá con otro.');
+  if (m.includes('fetch') || m.includes('network')) return new Error('No hay conexión. Revisá internet y probá de nuevo.');
+  return new Error(message);
 }
 
-// ── Modo prueba: entrar solo con el email, sin mail ni código ─────────────────
-// Se activa con EXPO_PUBLIC_INGRESO_SIN_VERIFICAR=1. La contraseña sale del email, así que
-// CUALQUIERA QUE SEPA UN EMAIL PUEDE ENTRAR COMO ESA PERSONA: solo para probar, nunca con usuarios reales.
-// Para crear usuarios nuevos, en Supabase tiene que estar desactivado "Confirm email".
-export const emailOnlySignIn = process.env.EXPO_PUBLIC_INGRESO_SIN_VERIFICAR === '1';
+/** Qué proveedores están activos en Supabase (los botones de Google y Apple se muestran solo si lo están). */
+export async function enabledProviders(): Promise<{ google: boolean; apple: boolean }> {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!supabase || !url || !key) return { google: false, apple: false };
+  try {
+    const res = await fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: key } });
+    const s = (await res.json()) as { external?: Record<string, boolean> };
+    return { google: !!s.external?.google, apple: !!s.external?.apple };
+  } catch {
+    return { google: false, apple: false };
+  }
+}
 
-export async function signInWithEmailOnly(email: string): Promise<void> {
-  const password = `cc-prueba:${email}`;
+export async function usernameAvailable(username: string): Promise<boolean> {
+  const { data, error } = await supabase!.rpc('username_available', { p_username: username });
+  if (error) throw authError(error.message);
+  return !!data;
+}
+
+/** Crea la cuenta. Devuelve 'confirm' si Supabase pide confirmar el email antes de entrar. */
+export async function signUpWithPassword(email: string, username: string, password: string): Promise<'ok' | 'confirm'> {
+  if (!(await usernameAvailable(username))) throw new Error('Ese usuario ya está tomado. Probá con otro.');
+  const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { username }, emailRedirectTo: returnUrl('/') } });
+  if (error) throw authError(error.message);
+  // Si el email ya existe, Supabase no da error: devuelve un usuario sin identidades.
+  if (data.user && data.user.identities?.length === 0) throw authError('already registered');
+  return data.session ? 'ok' : 'confirm';
+}
+
+export async function signInWithPassword(email: string, password: string): Promise<void> {
   const { error } = await supabase!.auth.signInWithPassword({ email, password });
-  if (!error) return;
-  if (!/invalid login credentials/i.test(error.message)) throw new Error(error.message);
-  const { data, error: signUpError } = await supabase!.auth.signUp({ email, password });
-  if (signUpError) throw new Error(signUpError.message);
-  // Supabase no avisa si el email ya existe: devuelve un usuario sin identidades.
-  if (data.user && data.user.identities?.length === 0) throw new Error('Ese email ya tiene una cuenta creada de otra forma.');
-  if (!data.session) throw new Error('Falta desactivar "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
+  if (error) throw authError(error.message);
+}
+
+export async function sendPasswordReset(email: string): Promise<void> {
+  const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: returnUrl('/nueva-clave') });
+  if (error) throw authError(error.message);
+}
+
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await supabase!.auth.updateUser({ password });
+  if (error) throw authError(error.message);
+}
+
+/** En el teléfono, el link del mail abre la app con ?code=...: se canjea por la sesión. */
+export async function exchangeLinkCode(code: string): Promise<void> {
+  const { error } = await supabase!.auth.exchangeCodeForSession(code);
+  if (error) throw new Error('El link venció o ya se usó. Pedí uno nuevo.');
 }

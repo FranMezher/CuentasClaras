@@ -32,6 +32,11 @@ export default function Profile() {
       </T>
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
         <Avatar name={profile.name || 'Vos'} hue={255} size={96} />
+        {!!profile.username && (
+          <T size={15} w={650} color={c.ink2} style={{ marginTop: 8 }}>
+            @{profile.username}
+          </T>
+        )}
       </View>
 
       <List>

@@ -50,7 +50,7 @@
     "build:web": "expo export --platform web",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types src/lib/*.test.ts",
-    "test:db": "node scripts/sync-shared.mjs --check && node supabase/tests/esquema.test.mjs && node supabase/tests/funciones.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/api.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/rates.test.mjs",
+    "test:db": "node scripts/sync-shared.mjs --check && node supabase/tests/esquema.test.mjs && node supabase/tests/funciones.test.mjs && node supabase/tests/usuario.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/api.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/rates.test.mjs",
     "sync:shared": "node scripts/sync-shared.mjs"
   },
   "private": true

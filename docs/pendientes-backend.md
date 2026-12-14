@@ -21,6 +21,9 @@ Hecho en [0002_correcciones_esquema.sql](../supabase/migrations/0002_correccione
 
 ## 2. Ingreso de usuarios (etapa 2 del plan)
 
+- [x] **Registro con email, usuario y contraseña** (migración `0006`), con "Me olvidé la contraseña". Reemplazó al ingreso con código por mail, que necesitaba SMTP propio para editar la plantilla.
+- [ ] **Activar Google y Apple en Supabase.** El código está; los botones aparecen solos cuando el proveedor está activo. Pasos en [despliegue.md](despliegue.md#3-ingreso-de-usuarios-authentication).
+
 - [x] **Email:** código por mail con `supabase.auth.signInWithOtp`.
 - [x] **Google:** OAuth con `expo-web-browser` y redirección al esquema `cuentasclaras://`. En la web, `detectSessionInUrl` ya está activo en [supabase.web.ts](../src/lib/supabase.web.ts).
 - [x] **Apple:** `expo-apple-authentication` y `signInWithIdToken`. `app.json` ya tiene `usesAppleSignIn`.
