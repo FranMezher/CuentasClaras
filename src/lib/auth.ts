@@ -63,7 +63,10 @@ async function signInWithAppleNative(): Promise<boolean> {
 }
 
 export async function sendEmailCode(email: string): Promise<void> {
-  const { error } = await supabase!.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  // En la web, el link del mail vuelve a esta misma página (si está en las Redirect URLs de Supabase;
+  // si no, Supabase usa la Site URL). En el teléfono se entra con el código.
+  const emailRedirectTo = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : undefined;
+  const { error } = await supabase!.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo } });
   if (error) throw new Error(error.message);
 }
 
