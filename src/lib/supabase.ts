@@ -7,6 +7,10 @@ import { AppState } from 'react-native';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
+// En el teléfono el ingreso por link se resuelve en auth.ts; esto es solo para la web.
+export type AuthCallback = { code: boolean; error: string | null; errorCode: string | null };
+export const authCallback: AuthCallback | null = null;
+
 export const isSupabaseConfigured = !!url && !!key && !url.includes('TU-PROYECTO');
 
 export const supabase = isSupabaseConfigured

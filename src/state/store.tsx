@@ -9,7 +9,7 @@ import { setStoredRates, type StoredRate } from '@/lib/currency';
 import type { SplitMode } from '@/lib/expense';
 import type { Currency } from '@/lib/format';
 import { getPref, setPref } from '@/lib/prefs';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { authCallback, isSupabaseConfigured, supabase, type AuthCallback } from '@/lib/supabase';
 import { AVATAR_HUES, type ThemePreference } from '@/theme/theme';
 
 /** Id del usuario dentro de cada grupo. En Supabase se traduce a su id de miembro real. */
@@ -200,6 +200,13 @@ function mapGroup(row: any, uid: string, aliases: Record<string, string>): Group
   };
 }
 
+function authLinkError(cb: AuthCallback, exchangeError?: string): string {
+  const text = `${cb.errorCode ?? ''} ${cb.error ?? ''} ${exchangeError ?? ''}`.toLowerCase();
+  if (text.includes('expired') || text.includes('otp')) return 'El link venció o ya se usó. Pedí uno nuevo desde "Entrar con email".';
+  if (text.includes('verifier')) return 'Abrí el link en el mismo navegador donde lo pediste, o entrá con el código del mail.';
+  return `No pudimos completar el ingreso${cb.error ? `: ${cb.error}` : ''}. Probá de nuevo.`;
+}
+
 function RemoteStoreProvider({ children }: { children: ReactNode }) {
   const sb = supabase!;
   const [ready, setReady] = useState(false);
@@ -217,17 +224,19 @@ function RemoteStoreProvider({ children }: { children: ReactNode }) {
 
   // Sesión: la guardada al abrir y los cambios (ingreso, salida, renovación).
   useEffect(() => {
-    sb.auth.getSession().then(({ data }) => {
+    sb.auth.getSession().then(({ data, error }) => {
       setUid(data.session?.user.id ?? null);
       setEmail(data.session?.user.email ?? null);
       setReady(true);
+      // Volvió de un link de ingreso y no hay sesión: decir por qué en vez de quedar en el inicio.
+      if (authCallback && !data.session) flash(authLinkError(authCallback, error?.message), 'error');
     });
     const { data } = sb.auth.onAuthStateChange((_event, session) => {
       setUid(session?.user.id ?? null);
       setEmail(session?.user.email ?? null);
     });
     return () => data.subscription.unsubscribe();
-  }, [sb]);
+  }, [sb, flash]);
 
   const refresh = useCallback(async () => {
     if (!uid) return;
