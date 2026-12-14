@@ -21,45 +21,45 @@ Hecho en [0002_correcciones_esquema.sql](../supabase/migrations/0002_correccione
 
 ## 2. Ingreso de usuarios (etapa 2 del plan)
 
-- [ ] **Email:** código por mail con `supabase.auth.signInWithOtp`.
-- [ ] **Google:** OAuth con `expo-web-browser` y redirección al esquema `cuentasclaras://`. En la web, `detectSessionInUrl` ya está activo en [supabase.web.ts](../src/lib/supabase.web.ts).
-- [ ] **Apple:** `expo-apple-authentication` y `signInWithIdToken`. `app.json` ya tiene `usesAppleSignIn`.
-- [ ] **Sesión en la app.** Reemplazar `signedIn` del store por la sesión de Supabase (`onAuthStateChange`), y usar `Stack.Protected` o el `Redirect` actual.
-- [ ] **Perfil guardado.** Nombre, alias y moneda preferida en `profiles`. El tema puede quedar guardado solo en el dispositivo.
-- [ ] **Cerrar sesión** con `supabase.auth.signOut()`.
+- [x] **Email:** código por mail con `supabase.auth.signInWithOtp`.
+- [x] **Google:** OAuth con `expo-web-browser` y redirección al esquema `cuentasclaras://`. En la web, `detectSessionInUrl` ya está activo en [supabase.web.ts](../src/lib/supabase.web.ts).
+- [x] **Apple:** `expo-apple-authentication` y `signInWithIdToken`. `app.json` ya tiene `usesAppleSignIn`.
+- [x] **Sesión en la app.** Reemplazar `signedIn` del store por la sesión de Supabase (`onAuthStateChange`), y usar `Stack.Protected` o el `Redirect` actual.
+- [x] **Perfil guardado.** Nombre, alias y moneda preferida en `profiles`. El tema puede quedar guardado solo en el dispositivo.
+- [x] **Cerrar sesión** con `supabase.auth.signOut()`.
 
 ## 3. Funciones en la base (RPC)
 
 Todo lo que escribe varias tablas a la vez va en una función de Postgres. Así queda en una sola transacción, y la app y la API usan exactamente la misma validación.
 
-- [ ] **`create_group(name, emoji, base_currency, starts_on, ends_on)`:** crea el grupo y agrega al creador como miembro admin en un solo paso.
-- [ ] **`join_group(invite_code)`:** se usa con `security definer`, porque alguien que todavía no es miembro no puede leer el grupo por los permisos (RLS).
-- [ ] **`add_guest(group_id, display_name)`:** agrega un miembro sin cuenta.
-- [ ] **`claim_guest(member_id)`:** cuando un invitado sin cuenta se registra, se queda con su lugar (asigna `user_id`), como promete la pantalla Invitar.
-- [ ] **`create_expense(...)`:** inserta el gasto, quién pagó y cuánto le toca a cada uno. Tiene que validar todo esto:
+- [x] **`create_group(name, emoji, base_currency, starts_on, ends_on)`:** crea el grupo y agrega al creador como miembro admin en un solo paso.
+- [x] **`join_group(invite_code)`:** se usa con `security definer`, porque alguien que todavía no es miembro no puede leer el grupo por los permisos (RLS).
+- [x] **`add_guest(group_id, display_name)`:** agrega un miembro sin cuenta.
+- [x] **`claim_guest(member_id)`:** cuando un invitado sin cuenta se registra, se queda con su lugar (asigna `user_id`), como promete la pantalla Invitar.
+- [x] **`create_expense(...)`:** inserta el gasto, quién pagó y cuánto le toca a cada uno. Tiene que validar todo esto:
   - todos los miembros son del grupo;
   - la suma de pagadores es igual a la suma de partes, y las dos dan `round(amount × exchange_rate)`;
   - los montos son enteros mayores que cero;
   - si la moneda es distinta de la base, hay cotización.
-- [ ] **`update_expense` y `delete_expense`:** el borrado es lógico (`deleted_at`). La app todavía no tiene pantalla para editar gastos.
-- [ ] **`record_settlement(group_id, from, to, amount, method)`:** valida que el monto no supere la deuda actual.
-- [ ] **`group_balances(group_id)`:** devuelve el balance neto por miembro. Las deudas simplificadas se pueden seguir calculando en el cliente con `simplifyDebts`.
+- [x] **`update_expense` y `delete_expense`:** el borrado es lógico (`deleted_at`). La app todavía no tiene pantalla para editar gastos.
+- [x] **`record_settlement(group_id, from, to, amount, method)`:** valida que el monto no supere la deuda actual.
+- [x] **`group_balances(group_id)`:** devuelve el balance neto por miembro. Las deudas simplificadas se pueden seguir calculando en el cliente con `simplifyDebts`.
 
 ## 4. Conectar la app a Supabase
 
-- [ ] **Capa de datos.** Reemplazar el estado en memoria por consultas a Supabase, con la misma forma que hoy usan las pantallas (`useStore` / `useGroup`). Así las pantallas casi no cambian.
-- [ ] **Estados de pantalla:** carga, error y "sin conexión" (el diseño tiene el aviso).
-- [ ] **Tiempo real.** Suscribirse con Supabase Realtime a `expenses` y `settlements` del grupo abierto, para que los gastos de otros aparezcan solos.
-- [ ] **Invitaciones.** Ruta `src/app/u/[code].tsx` que llame a `join_group`, y universal links / app links en `app.json`. En la web, el rewrite de [vercel.json](../vercel.json) ya cubre la ruta.
+- [x] **Capa de datos.** Reemplazar el estado en memoria por consultas a Supabase, con la misma forma que hoy usan las pantallas (`useStore` / `useGroup`). Así las pantallas casi no cambian.
+- [ ] **Estados de pantalla:** carga, error y "sin conexión" (el diseño tiene el aviso). *Parcial: hay estados de carga y errores con aviso; falta el aviso de "sin conexión".*
+- [x] **Tiempo real.** Suscribirse con Supabase Realtime a `expenses` y `settlements` del grupo abierto, para que los gastos de otros aparezcan solos.
+- [ ] **Invitaciones.** Ruta `src/app/u/[code].tsx` que llame a `join_group`, y universal links / app links en `app.json`. En la web, el rewrite de [vercel.json](../vercel.json) ya cubre la ruta. *Hecha la ruta `u/[code]` (también deja quedarse con el lugar de un invitado). Faltan los universal links / app links en `app.json`: ver [despliegue.md](despliegue.md#6-links-de-invitación).*
 - [ ] **Dominio.** Definir el dominio real y cambiarlo en [src/lib/links.ts](../src/lib/links.ts).
 - [ ] **Sin conexión (opcional para el MVP).** Una cola local de gastos con `expo-sqlite` que se sincroniza al volver.
 
 ## 5. Cotizaciones (etapa 6 del plan)
 
-- [ ] **Edge Function `fetch-rates`:** trae el dólar oficial y el blue (por ejemplo, de dolarapi.com) y actualiza `exchange_rates`.
-- [ ] **Actualización programada** con `pg_cron`, por ejemplo cada 30 minutos.
-- [ ] **En la app,** reemplazar `REFERENCE_RATES` de [src/lib/currency.ts](../src/lib/currency.ts) por la tabla, guardar el último valor para usarlo sin conexión y mostrar la hora real ("hoy 10:42" / "último guardado").
-- [ ] **CLP y BRL:** definir la fuente (o calcularlos a través del dólar).
+- [x] **Edge Function `fetch-rates`:** trae el dólar oficial y el blue (por ejemplo, de dolarapi.com) y actualiza `exchange_rates`.
+- [ ] **Actualización programada** con `pg_cron`, por ejemplo cada 30 minutos. *Hecha la función; falta programarla en el proyecto: SQL en [despliegue.md](despliegue.md#5-cotizaciones-automáticas-cada-30-minutos).*
+- [x] **En la app,** reemplazar `REFERENCE_RATES` de [src/lib/currency.ts](../src/lib/currency.ts) por la tabla, guardar el último valor para usarlo sin conexión y mostrar la hora real ("hoy 10:42" / "último guardado").
+- [x] **CLP y BRL:** definir la fuente (o calcularlos a través del dólar).
 
 ## 6. API pública para cargar gastos
 
@@ -72,12 +72,12 @@ Objetivo: que alguien pueda cargar gastos desde un script, una planilla o una au
 
 ### Autenticación con tokens personales
 
-- [ ] **Tabla `api_tokens`:** `id, user_id, name, token_hash, prefix, scopes, last_used_at, revoked_at, created_at`. Se guarda solo el hash (SHA-256); el token se muestra una sola vez al crearlo.
-- [ ] **Formato:** `cc_live_<aleatorio>`, enviado en `Authorization: Bearer ...`.
-- [ ] **Permisos (scopes):** `expenses:write`, `expenses:read`, `groups:read`, `settlements:write`.
-- [ ] **Pantalla en Perfil** ("Integraciones / API") para crear, ver y revocar tokens.
-- [ ] **Clave secreta solo en el servidor.** La función usa la service role key (nunca va en la app; la regla del proyecto se mantiene). Como esa clave saltea los permisos (RLS), **cada endpoint tiene que verificar a mano** que el dueño del token sea miembro del grupo.
-- [ ] **Límite de pedidos:** por ejemplo, 60 por minuto por token.
+- [x] **Tabla `api_tokens`:** `id, user_id, name, token_hash, prefix, scopes, last_used_at, revoked_at, created_at`. Se guarda solo el hash (SHA-256); el token se muestra una sola vez al crearlo.
+- [x] **Formato:** `cc_live_<aleatorio>`, enviado en `Authorization: Bearer ...`.
+- [x] **Permisos (scopes):** `expenses:write`, `expenses:read`, `groups:read`, `settlements:write`.
+- [x] **Pantalla en Perfil** ("Integraciones / API") para crear, ver y revocar tokens.
+- [x] **Sin clave secreta.** Al final la función `api` usa solo la clave publicable: valida el token y la membresía en funciones de la base (`api_*`, `security definer`), así que no hace falta la service role key. La única que usa la clave secreta es `fetch-rates`, en el servidor.
+- [x] **Límite de pedidos:** por ejemplo, 60 por minuto por token.
 
 ### Endpoints v1
 
@@ -108,19 +108,19 @@ Ejemplo de `POST /v1/groups/{id}/expenses`:
 }
 ```
 
-- [ ] **Montos en centavos (enteros),** como en la base. `paid_by` vacío significa "pagó el dueño del token".
-- [ ] **Tipos de división:** `equal` (con `members`), `percentage` (`{ id: 33.33 }`), `shares` (`{ id: 2 }`) y `exact` (`{ id: centavos }`). Se calcula con las mismas funciones que la app y se guarda con `create_expense`.
-- [ ] **Moneda extranjera:** si no mandan `exchange_rate`, se usa la cotización guardada (blue) y la respuesta devuelve cuál se usó.
-- [ ] **Sin duplicados:** encabezado `Idempotency-Key` o `external_id`. Repetir el mismo pedido devuelve el gasto ya creado, no uno nuevo.
-- [ ] **Errores claros,** en español y con código: `400 {"error": "split_mismatch", "message": "La división suma $ 90.000 y el total es $ 96.000"}`, además de `401`, `403`, `404`, `409` y `429`.
-- [ ] **Gastos cargados por API.** Se guardan con `source = 'api'` y la app los marca ("Cargado por API").
-- [ ] **Documentación:** especificación OpenAPI (`docs/api/openapi.yaml`) y una página con ejemplos en `curl`.
-- [ ] **Pruebas** de la función: token inválido, grupo ajeno, división que no suma, pedido repetido.
+- [x] **Montos en centavos (enteros),** como en la base. `paid_by` vacío significa "pagó el dueño del token".
+- [x] **Tipos de división:** `equal` (con `members`), `percentage` (`{ id: 33.33 }`), `shares` (`{ id: 2 }`) y `exact` (`{ id: centavos }`). Se calcula con las mismas funciones que la app y se guarda con `create_expense`.
+- [x] **Moneda extranjera:** si no mandan `exchange_rate`, se usa la cotización guardada (blue) y la respuesta devuelve cuál se usó.
+- [x] **Sin duplicados:** encabezado `Idempotency-Key` o `external_id`. Repetir el mismo pedido devuelve el gasto ya creado, no uno nuevo.
+- [x] **Errores claros,** en español y con código: `400 {"error": "split_mismatch", "message": "La división suma $ 90.000 y el total es $ 96.000"}`, además de `401`, `403`, `404`, `409` y `429`.
+- [x] **Gastos cargados por API.** Se guardan con `source = 'api'` y la app los marca ("Cargado por API").
+- [ ] **Documentación:** especificación OpenAPI (`docs/api/openapi.yaml`) y una página con ejemplos en `curl`. *Hecha la guía con ejemplos: [api.md](api.md). Falta la especificación OpenAPI.*
+- [x] **Pruebas** de la función: token inválido, grupo ajeno, división que no suma, pedido repetido.
 - [ ] **Más adelante:** webhooks (avisar a una URL cuando se carga un gasto) y permisos por grupo (un token que solo pueda cargar en un grupo).
 
 ## 7. Infraestructura y publicación
 
-- [ ] **Entornos:** un proyecto de Supabase para desarrollo y otro para producción, y las variables de entorno en Vercel y en EAS.
-- [ ] **Migraciones automáticas:** aplicarlas con `supabase db push` en CI, y las pruebas (`npm test`, typecheck y lint) en cada PR.
-- [ ] **Edge Functions:** publicarlas con `supabase functions deploy` (`api` y `fetch-rates`).
+- [ ] **Entornos:** un proyecto de Supabase para desarrollo y otro para producción, y las variables de entorno en Vercel y en EAS. *Pasos en [despliegue.md](despliegue.md). Falta crear los proyectos y cargar las variables.*
+- [x] **Migraciones automáticas:** aplicarlas con `supabase db push` en CI, y las pruebas (`npm test`, typecheck y lint) en cada PR.
+- [x] **Edge Functions:** publicarlas con `supabase functions deploy` (`api` y `fetch-rates`).
 - [ ] **Copias de seguridad y monitoreo:** revisar el plan de Supabase y los logs de las funciones.

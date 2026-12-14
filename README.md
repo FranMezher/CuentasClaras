@@ -36,13 +36,17 @@ npm run web                  # o npm run ios / npm run android
 2. Correr las migraciones de `supabase/migrations/` en orden (`0001`, `0002`, ...) en el editor SQL.
 3. Copiar la URL y la clave publicable en `.env.local` y en las variables de entorno de Vercel.
 
+Sin estas variables, la app arranca en **modo local** (todo en memoria). La guía completa (ingreso con Google y Apple, Edge Functions, cotizaciones automáticas) está en [docs/despliegue.md](docs/despliegue.md). La API para cargar gastos está documentada en [docs/api.md](docs/api.md).
+
 ## Plan del MVP
 
-1. Base del proyecto ← **acá estamos**
-2. Ingreso (email, Google y Apple) y perfil con alias
-3. Grupos e invitaciones (con invitados sin cuenta)
-4. Gastos y formas de dividir
-5. Balances, deudas simplificadas y saldar
-6. Monedas (dólar oficial y blue)
-7. Resumen del grupo
-8. Publicación en las tiendas
+1. ~~Base del proyecto~~
+2. ~~Ingreso (email, Google y Apple) y perfil con alias~~
+3. ~~Grupos e invitaciones (con invitados sin cuenta)~~
+4. ~~Gastos y formas de dividir~~
+5. ~~Balances, deudas simplificadas y saldar~~
+6. ~~Monedas (dólar oficial y blue)~~
+7. ~~Resumen del grupo~~
+8. Probar contra un proyecto real de Supabase y publicar en las tiendas ← **acá estamos**
+
+Lo que falta está en [docs/pendientes-backend.md](docs/pendientes-backend.md).
