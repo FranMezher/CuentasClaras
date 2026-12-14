@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Platform, TextInput, View } from 'react-native';
 
 import { Btn, FieldError, Header, Screen, T, isIOS } from '@/components/ui';
-import { sendEmailCode, verifyEmailCode } from '@/lib/auth';
+import { emailOnlySignIn, sendEmailCode, signInWithEmailOnly, verifyEmailCode } from '@/lib/auth';
 import { useStore } from '@/state/store';
 import { fonts, useAppTheme } from '@/theme/theme';
 
@@ -26,6 +26,17 @@ export default function EmailSignIn() {
     if (!EMAIL.test(e)) return setError('Revisá el email.');
     setBusy(true);
     setError(null);
+    if (emailOnlySignIn) {
+      try {
+        await signInWithEmailOnly(e);
+        if (router.canGoBack()) router.back();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'No pudimos entrar.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       await sendEmailCode(e);
       setSentTo(e);
@@ -56,12 +67,12 @@ export default function EmailSignIn() {
     <Screen
       topInset={!isIOS}
       header={<Header title="Entrar con email" close />}
-      footer={<Btn label={busy ? 'Un momento…' : sentTo ? 'Entrar' : 'Mandarme un código'} disabled={busy} onPress={sentTo ? verify : send} />}
+      footer={<Btn label={busy ? 'Un momento…' : sentTo || emailOnlySignIn ? 'Entrar' : 'Mandarme un código'} disabled={busy} onPress={sentTo ? verify : send} />}
       contentStyle={{ gap: 16, paddingTop: 16 }}>
       {!sentTo ? (
         <>
           <T size={16} color={c.ink2} style={{ lineHeight: 22 }}>
-            Te mandamos un código de un solo uso. No hace falta contraseña.
+            {emailOnlySignIn ? 'Modo prueba: entrás solo con el email, sin verificación.' : 'Te mandamos un código de un solo uso. No hace falta contraseña.'}
           </T>
           <TextInput
             value={email}
@@ -72,7 +83,7 @@ export default function EmailSignIn() {
             autoComplete="email"
             keyboardType="email-address"
             autoFocus
-            returnKeyType="send"
+            returnKeyType={emailOnlySignIn ? 'go' : 'send'}
             onSubmitEditing={send}
             style={[input, { borderColor: error ? c.neg : c.line }]}
           />

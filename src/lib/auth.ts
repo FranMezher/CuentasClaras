@@ -74,3 +74,21 @@ export async function verifyEmailCode(email: string, token: string): Promise<voi
   const { error } = await supabase!.auth.verifyOtp({ email, token, type: 'email' });
   if (error) throw new Error(error.message.includes('expired') || error.message.includes('invalid') ? 'El código no es válido o venció. Pedí uno nuevo.' : error.message);
 }
+
+// ── Modo prueba: entrar solo con el email, sin mail ni código ─────────────────
+// Se activa con EXPO_PUBLIC_INGRESO_SIN_VERIFICAR=1. La contraseña sale del email, así que
+// CUALQUIERA QUE SEPA UN EMAIL PUEDE ENTRAR COMO ESA PERSONA: solo para probar, nunca con usuarios reales.
+// Para crear usuarios nuevos, en Supabase tiene que estar desactivado "Confirm email".
+export const emailOnlySignIn = process.env.EXPO_PUBLIC_INGRESO_SIN_VERIFICAR === '1';
+
+export async function signInWithEmailOnly(email: string): Promise<void> {
+  const password = `cc-prueba:${email}`;
+  const { error } = await supabase!.auth.signInWithPassword({ email, password });
+  if (!error) return;
+  if (!/invalid login credentials/i.test(error.message)) throw new Error(error.message);
+  const { data, error: signUpError } = await supabase!.auth.signUp({ email, password });
+  if (signUpError) throw new Error(signUpError.message);
+  // Supabase no avisa si el email ya existe: devuelve un usuario sin identidades.
+  if (data.user && data.user.identities?.length === 0) throw new Error('Ese email ya tiene una cuenta creada de otra forma.');
+  if (!data.session) throw new Error('Falta desactivar "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
+}
