@@ -1,0 +1,11 @@
+# Configuración mínima de Supabase CLI para este proyecto.
+# `supabase init` genera un archivo más completo; lo que importa acá son las funciones.
+project_id = "cuentas-claras"
+
+# La API pública autentica con tokens personales (cc_live_...), no con la sesión de Supabase.
+[functions.api]
+verify_jwt = false
+
+# Solo la llama el cron de la base (ver docs/despliegue.md).
+[functions.fetch-rates]
+verify_jwt = true
