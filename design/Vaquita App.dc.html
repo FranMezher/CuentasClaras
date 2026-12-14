@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=block" rel="stylesheet">
+<style>
+:root,[data-vq-theme="light"]{--page:#E9E7E2;--bg:#F7F6F3;--surface:#FFFFFF;--surface2:#EFEDE8;--ink:#1B1A17;--ink2:#5F5C55;--line:#E4E1DA;--brand:oklch(0.52 0.15 255);--brandInk:#FFFFFF;--brandSoft:oklch(0.94 0.035 255);--pos:oklch(0.50 0.12 150);--posSoft:oklch(0.95 0.04 150);--neg:oklch(0.54 0.17 28);--negSoft:oklch(0.95 0.03 28);--warn:oklch(0.50 0.10 70);--warnSoft:oklch(0.95 0.05 85);--frame:#1B1A17}
+[data-vq-theme="dark"]{--page:#0D0D0C;--bg:#131312;--surface:#1D1C1A;--surface2:#292825;--ink:#F3F1EC;--ink2:#ABA79E;--line:#34322E;--brand:oklch(0.76 0.12 255);--brandInk:#0F1420;--brandSoft:oklch(0.31 0.06 255);--pos:oklch(0.79 0.14 150);--posSoft:oklch(0.30 0.05 150);--neg:oklch(0.77 0.13 28);--negSoft:oklch(0.31 0.06 28);--warn:oklch(0.83 0.11 80);--warnSoft:oklch(0.32 0.05 80);--frame:#3A3935}
+body{margin:0;font-family:'Figtree',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--brand)} a:hover{color:var(--ink)}
+input{font-family:inherit;color:inherit}
+input::placeholder{color:var(--ink2);opacity:.75}
+@keyframes vqIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes vqUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes vqSheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes vqFade{from{opacity:0}to{opacity:1}}
+@keyframes vqToast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+</style>
+</helmet>
+<div data-vq-theme="{{ themeName }}" style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;justify-content:center;color:var(--ink);font-family:'Figtree',system-ui,sans-serif;background:{{ rootBg }};padding:{{ rootPad }};box-sizing:border-box">
+
+<sc-if value="{{ showPanel }}" hint-placeholder-val="{{ false }}">
+<aside style="width:300px;max-width:100%;display:flex;flex-direction:column;gap:24px;flex-shrink:0">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div style="width:36px;height:36px;border-radius:11px;background:var(--brand);color:var(--brandInk);display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:800;font-size:21px;line-height:1">v</div>
+    <div style="display:flex;flex-direction:column"><span style="font-family:'Bricolage Grotesque';font-weight:700;font-size:20px;letter-spacing:-0.02em">vaquita</span><span style="font-size:13px;color:var(--ink2)">Prototipo navegable</span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)">Vista</span>
+    <div style="display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)">
+      <sc-for list="{{ panel.view }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.onPick }}" style="flex:1;height:36px;border-radius:9px;border:none;background:{{ o.bg }};box-shadow:{{ o.sh }};color:{{ o.color }};font-family:inherit;font-size:14px;font-weight:{{ o.w }};cursor:pointer">{{ o.label }}</button></sc-for>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)">Recorrido</span>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <sc-for list="{{ panel.steps }}" as="t" hint-placeholder-count="7">
+        <div style="display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;background:{{ t.bg }}">
+          <span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:{{ t.color }};font-variation-settings:{{ t.fill }}">{{ t.icon }}</span>
+          <span style="font-size:14px;font-weight:{{ t.w }};color:{{ t.tc }}">{{ t.label }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <sc-if value="{{ panel.hasNext }}">
+      <button onClick="{{ panel.nextRun }}" style="min-height:44px;border-radius:12px;border:none;background:var(--brand);color:var(--brandInk);display:flex;align-items:center;gap:8px;padding:10px 14px;text-align:left;font-family:inherit;font-size:14px;font-weight:650;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">arrow_forward</span><span>{{ panel.nextLabel }}</span></button>
+    </sc-if>
+    <sc-if value="{{ panel.done }}">
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--posSoft);color:var(--pos);font-size:14px;font-weight:650"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">check_circle</span>Recorrido completo</div>
+    </sc-if>
+    <div style="display:flex;gap:12px;align-items:center;font-size:13px;color:var(--ink2)">
+      <span>Tocá la app o avanzá con el botón.</span>
+      <button onClick="{{ panel.reset }}" style="border:none;background:none;padding:0;color:var(--brand);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">Reiniciar</button>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)">Pantallas</span>
+    <div style="display:flex;flex-direction:column">
+      <sc-for list="{{ panel.screens }}" as="b" hint-placeholder-count="11">
+        <button onClick="{{ b.onClick }}" style="display:flex;align-items:center;gap:10px;min-height:32px;padding:0 8px;border-radius:8px;border:none;background:{{ b.bg }};color:var(--ink);font-family:inherit;font-size:14px;font-weight:{{ b.w }};cursor:pointer;text-align:left" style-hover="background:var(--surface2)"><span style="width:20px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums">{{ b.num }}</span>{{ b.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)">Estados</span>
+    <div style="display:flex;flex-direction:column">
+      <sc-for list="{{ panel.states }}" as="b" hint-placeholder-count="6">
+        <button onClick="{{ b.onClick }}" style="display:flex;align-items:center;gap:10px;min-height:32px;padding:0 8px;border-radius:8px;border:none;background:transparent;color:var(--ink);font-family:inherit;font-size:14px;cursor:pointer;text-align:left" style-hover="background:var(--surface2)"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;color:var(--ink2)">{{ b.icon }}</span>{{ b.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)">Simular</span>
+    <sc-for list="{{ panel.toggles }}" as="t" hint-placeholder-count="3">
+      <button onClick="{{ t.onToggle }}" style="display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:0 8px;border:none;background:none;color:var(--ink);font-family:inherit;font-size:14px;cursor:pointer">
+        <span>{{ t.label }}</span>
+        <span style="width:44px;height:26px;border-radius:13px;background:{{ t.track }};position:relative;flex-shrink:0;transition:background .2s"><span style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transform:translateX({{ t.knob }});transition:transform .2s"></span></span>
+      </button>
+    </sc-for>
+  </div>
+</aside>
+</sc-if>
+
+<div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+<div style="width:{{ Fr.w }};height:{{ Fr.h }};padding:{{ Fr.pad }};border-radius:{{ Fr.r }};background:{{ Fr.bg }};border:{{ Fr.bd }};box-sizing:border-box;flex-shrink:0;box-shadow:0 30px 60px -20px rgba(0,0,0,.25)">
+<div data-screen-label="{{ screenCaption }}" style="width:100%;height:100%;border-radius:{{ Fr.ir }};overflow:hidden;position:relative;background:var(--bg);display:flex;flex-direction:column">
+
+<sc-if value="{{ P.web }}" hint-placeholder-val="{{ false }}">
+  <div style="height:40px;flex-shrink:0;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--surface2);border-bottom:1px solid var(--line)">
+    <span style="width:11px;height:11px;border-radius:6px;background:var(--line)"></span><span style="width:11px;height:11px;border-radius:6px;background:var(--line)"></span><span style="width:11px;height:11px;border-radius:6px;background:var(--line)"></span>
+    <div style="margin-left:14px;flex:1;max-width:440px;height:26px;border-radius:8px;background:var(--surface);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;color:var(--ink2)"><span style="font-family:'Material Symbols Rounded';font-size:14px;line-height:1">lock</span>{{ url }}</div>
+  </div>
+</sc-if>
+
+<div style="flex:1;display:flex;min-height:0">
+
+<sc-if value="{{ showSide }}" hint-placeholder-val="{{ false }}">
+  <div style="width:272px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;box-sizing:border-box;gap:18px">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 6px">
+      <div style="width:32px;height:32px;border-radius:10px;background:var(--brand);color:var(--brandInk);display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:800;font-size:19px;line-height:1">v</div>
+      <span style="font-family:'Bricolage Grotesque';font-weight:700;font-size:19px;letter-spacing:-0.02em">vaquita</span>
+    </div>
+    <button onClick="{{ openAdd }}" style="height:48px;border-radius:14px;border:none;background:var(--brand);color:var(--brandInk);font-family:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">add</span>Gasto</button>
+    <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow-y:auto">
+      <span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:0 10px 6px">Grupos</span>
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+        <button onClick="{{ g.onClick }}" style="display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 10px;border-radius:12px;border:none;background:{{ g.sbg }};text-align:left;font-family:inherit;color:var(--ink);cursor:pointer;width:100%" style-hover="background:var(--surface2)">
+          <span style="font-size:22px;width:28px;text-align:center">{{ g.emoji }}</span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ g.name }}</span><span style="font-size:12px;font-weight:650;color:{{ g.color }}">{{ g.short }}</span></span>
+        </button>
+      </sc-for>
+      <button onClick="{{ goCreate }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:12px;border:none;background:none;color:var(--brand);font-family:inherit;font-size:15px;font-weight:650;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;width:28px">add</span>Nuevo grupo</button>
+    </div>
+    <button onClick="{{ goProfile }}" style="display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border-radius:12px;border:none;background:{{ sideProfileBg }};font-family:inherit;color:var(--ink);cursor:pointer;text-align:left">
+      <span style="width:36px;height:36px;border-radius:18px;background:{{ meAv.bg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:15px">{{ meAv.ini }}</span>
+      <span style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:650">{{ Pr.name }}</span><span style="font-size:12px;color:var(--ink2)">{{ Pr.alias }}</span></span>
+    </button>
+  </div>
+</sc-if>
+
+<div style="flex:1;position:relative;overflow:hidden;min-width:0">
+
+<sc-if value="{{ P.mobile }}" hint-placeholder-val="{{ true }}">
+  <div style="position:absolute;top:0;left:0;right:0;height:{{ P.sbH }};display:flex;align-items:center;justify-content:space-between;padding:{{ P.sbPad }};box-sizing:border-box;z-index:60;pointer-events:none;color:var(--ink)">
+    <span style="font-weight:650;font-size:{{ P.sbFs }};letter-spacing:-0.01em">9:41</span>
+    <div style="display:flex;gap:3px;align-items:center"><span style="font-family:'Material Symbols Rounded';font-size:17px;line-height:1;font-variation-settings:'FILL' 1">signal_cellular_alt</span><span style="font-family:'Material Symbols Rounded';font-size:17px;line-height:1;font-variation-settings:'FILL' 1">{{ wifiIcon }}</span><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;font-variation-settings:'FILL' 1;transform:rotate({{ P.batRot }})">battery_full</span></div>
+  </div>
+  <div style="position:absolute;top:{{ P.camT }};left:50%;transform:translateX(-50%);width:{{ P.camW }};height:{{ P.camH }};border-radius:20px;background:#000;z-index:61"></div>
+</sc-if>
+
+<sc-if value="{{ scr.welcome }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;bottom:0;left:{{ L.wL }};right:{{ L.wR }};display:flex;flex-direction:column;background:var(--bg);padding:{{ L.wPad }};box-sizing:border-box;animation:vqFade .3s ease-out">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div style="width:36px;height:36px;border-radius:11px;background:var(--brand);color:var(--brandInk);display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:800;font-size:21px;line-height:1">v</div>
+    <span style="font-family:'Bricolage Grotesque';font-weight:700;font-size:21px;letter-spacing:-0.02em">vaquita</span>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="align-self:flex-start;transform:rotate(-2deg);display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:10px 14px 10px 10px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 24px rgba(0,0,0,.07)">
+        <span style="width:32px;height:32px;border-radius:16px;background:oklch(0.83 0.08 150);color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:13px">J</span>
+        <span style="font-size:15px;font-weight:600">Juan le paga <span style="font-family:'Bricolage Grotesque';font-weight:700">$ 15.000</span> a Sofía</span>
+      </div>
+      <div style="align-self:flex-end;transform:rotate(1.5deg);display:flex;align-items:baseline;gap:8px;background:var(--posSoft);color:var(--pos);border-radius:16px;padding:10px 16px">
+        <span style="font-size:13px;font-weight:700">Te deben</span><span style="font-family:'Bricolage Grotesque';font-size:24px;font-weight:700">$ 8.000</span>
+      </div>
+    </div>
+    <h1 style="margin:0;font-family:'Bricolage Grotesque';font-size:42px;line-height:1.02;letter-spacing:-0.035em;font-weight:700;text-wrap:balance">Dividí los gastos del viaje sin hacer cuentas.</h1>
+    <p style="margin:0;font-size:17px;line-height:1.45;color:var(--ink2);text-wrap:pretty">Cargás lo que pagaste y la app calcula quién le debe a quién. Gratis y sin límites.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <button onClick="{{ login }}" style="height:52px;border-radius:{{ P.btnR }};border:none;background:var(--ink);color:var(--bg);font-family:inherit;font-size:17px;font-weight:650;cursor:pointer">Continuar con Apple</button>
+    <button onClick="{{ login }}" style="height:52px;border-radius:{{ P.btnR }};border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:17px;font-weight:650;cursor:pointer">Continuar con Google</button>
+    <button onClick="{{ login }}" style="height:52px;border-radius:{{ P.btnR }};border:none;background:transparent;color:var(--brand);font-family:inherit;font-size:17px;font-weight:650;cursor:pointer">Entrar con email</button>
+    <p style="margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--ink2);text-align:center">Al continuar aceptás los Términos y la Política de privacidad.</p>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ scr.home }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;bottom:0;left:{{ L.sL }};right:{{ L.sR }};display:flex;flex-direction:column;background:var(--bg);animation:vqIn .22s ease-out">
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding-top:{{ L.top }};padding-bottom:190px">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 20px 12px">
+      <h1 style="margin:0;font-family:'Bricolage Grotesque';font-size:34px;font-weight:700;letter-spacing:-0.03em">Grupos</h1>
+      <button onClick="{{ goProfile }}" aria-label="Perfil" style="width:44px;height:44px;border-radius:22px;border:none;background:{{ meAv.bg }};color:#1B1A17;font-family:inherit;font-weight:700;font-size:17px;cursor:pointer">{{ meAv.ini }}</button>
+    </div>
+    <sc-if value="{{ offline }}"><div style="margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:var(--warnSoft);color:var(--warn);display:flex;gap:10px;align-items:center;font-size:13px;font-weight:650;line-height:1.3"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">cloud_off</span><span>Sin conexión. Lo que cargues se guarda y se sincroniza cuando vuelvas.</span></div></sc-if>
+    <div style="margin:0 16px;padding:18px;border-radius:22px;background:var(--surface);display:flex;flex-direction:column;gap:12px">
+      <div>
+        <div style="font-size:15px;font-weight:650;color:{{ total.color }}">{{ total.label }}</div>
+        <div style="font-family:'Bricolage Grotesque';font-size:44px;font-weight:700;letter-spacing:-0.03em;line-height:1.05;color:{{ total.color }}">{{ total.amt }}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span style="display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--posSoft);color:var(--pos);font-size:13px;font-weight:700"><span style="font-family:'Material Symbols Rounded';font-size:16px;line-height:1">south_west</span>Te deben {{ total.pos }}</span>
+        <span style="display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--negSoft);color:var(--neg);font-size:13px;font-weight:700"><span style="font-family:'Material Symbols Rounded';font-size:16px;line-height:1">north_east</span>Debés {{ total.neg }}</span>
+      </div>
+      <div style="font-size:12px;color:var(--ink2)">{{ total.note }}</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:22px 16px 6px 20px">
+      <span style="font-family:'Bricolage Grotesque';font-size:20px;font-weight:700;letter-spacing:-0.01em">Tus grupos</span>
+      <button onClick="{{ goCreate }}" style="height:44px;display:flex;align-items:center;gap:4px;border:none;background:none;color:var(--brand);font-family:inherit;font-size:16px;font-weight:650;cursor:pointer;padding:0 4px"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">add</span>Nuevo grupo</button>
+    </div>
+    <sc-if value="{{ noTrip }}">
+      <button onClick="{{ goCreate }}" style="margin:0 16px 8px;width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:14px;border-radius:18px;border:1.5px dashed var(--brand);background:var(--brandSoft);text-align:left;font-family:inherit;color:var(--ink);cursor:pointer">
+        <span style="width:48px;height:48px;border-radius:14px;background:var(--brand);color:var(--brandInk);display:grid;place-items:center;flex-shrink:0"><span style="font-family:'Material Symbols Rounded';font-size:26px;line-height:1">luggage</span></span>
+        <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:17px;font-weight:700">¿Se viene un viaje?</span><span style="font-size:14px;color:var(--ink2)">Creá el grupo y sumá a tus amigos.</span></span>
+      </button>
+    </sc-if>
+    <div style="display:flex;flex-direction:column;gap:8px;padding:0 16px">
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+        <button onClick="{{ g.onClick }}" style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:18px;background:var(--surface);border:none;text-align:left;font-family:inherit;color:var(--ink);cursor:pointer;width:100%">
+          <span style="width:48px;height:48px;border-radius:14px;background:var(--surface2);display:grid;place-items:center;font-size:26px;flex-shrink:0">{{ g.emoji }}</span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:17px;font-weight:650">{{ g.name }}</span><span style="font-size:13px;color:var(--ink2)">{{ g.sub }}</span></span>
+          <span style="display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex-shrink:0"><span style="font-size:12px;font-weight:700;color:{{ g.color }}">{{ g.label }}</span><span style="font-family:'Bricolage Grotesque';font-size:18px;font-weight:700;color:{{ g.color }}">{{ g.amt }}</span></span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+  <button onClick="{{ openAdd }}" style="position:absolute;right:16px;bottom:{{ L.fabB }};height:56px;padding:0 22px 0 16px;border-radius:{{ P.fabR }};border:none;background:var(--brand);color:var(--brandInk);display:flex;align-items:center;gap:6px;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.2);z-index:6"><span style="font-family:'Material Symbols Rounded';font-size:26px;line-height:1">add</span>Gasto</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ scr.group }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;bottom:0;left:{{ L.sL }};right:{{ L.sR }};display:flex;flex-direction:column;background:var(--bg);animation:vqIn .22s ease-out">
+  <div style="flex-shrink:0;padding-top:{{ L.top }}">
+    <div style="height:{{ P.navH }};display:flex;align-items:center;justify-content:space-between;padding:0 8px">
+      <button onClick="{{ goHome }}" aria-label="Volver" style="display:flex;align-items:center;height:44px;min-width:44px;padding:{{ P.backPad }};border:none;background:none;color:{{ P.backColor }};font-family:inherit;font-size:17px;cursor:pointer;border-radius:22px"><span style="font-family:'Material Symbols Rounded';font-size:{{ P.backSize }};line-height:1">{{ P.backIcon }}</span><sc-if value="{{ P.backText }}"><span>Grupos</span></sc-if></button>
+      <button onClick="{{ goInvite }}" aria-label="Invitar" style="width:44px;height:44px;border-radius:22px;border:none;background:none;color:{{ P.backColor }};display:grid;place-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:24px;line-height:1">person_add</span></button>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:130px">
+    <div style="display:flex;align-items:center;gap:14px;padding:4px 20px 16px">
+      <span style="width:60px;height:60px;border-radius:18px;background:var(--surface);display:grid;place-items:center;font-size:34px;flex-shrink:0">{{ tripEmoji }}</span>
+      <div style="flex:1;min-width:0">
+        <h1 style="margin:0;font-family:'Bricolage Grotesque';font-size:30px;font-weight:700;letter-spacing:-0.03em;line-height:1.1">{{ tripName }}</h1>
+        <div style="display:flex;align-items:center;margin-top:6px">
+          <div style="display:flex;padding-right:7px"><sc-for list="{{ memberAvs }}" as="a" hint-placeholder-count="4"><span style="width:24px;height:24px;border-radius:12px;background:{{ a.bg }};color:#1B1A17;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg);margin-right:-7px">{{ a.ini }}</span></sc-for></div>
+          <span style="font-size:13px;color:var(--ink2);margin-left:8px">{{ groupSub }}</span>
+        </div>
+      </div>
+    </div>
+    <sc-if value="{{ offline }}"><div style="margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:var(--warnSoft);color:var(--warn);display:flex;gap:10px;align-items:center;font-size:13px;font-weight:650;line-height:1.3"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">cloud_off</span><span>Sin conexión. Lo que cargues se guarda y se sincroniza cuando vuelvas.</span></div></sc-if>
+    <div style="margin:0 16px;padding:16px;border-radius:22px;background:var(--surface);display:flex;flex-direction:column;gap:14px">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:{{ myBal.color }}">{{ myBal.label }}</div>
+        <div style="font-family:'Bricolage Grotesque';font-size:40px;font-weight:700;letter-spacing:-0.03em;line-height:1.05;color:{{ myBal.color }}">{{ myBal.amt }}</div>
+        <div style="font-size:14px;color:var(--ink2);margin-top:2px">{{ myBal.detail }}</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onClick="{{ goBalances }}" style="flex:1;height:44px;border-radius:12px;border:none;background:var(--brandSoft);color:var(--brand);font-family:inherit;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">swap_horiz</span>Balances</button>
+        <button onClick="{{ goSummary }}" style="flex:1;height:44px;border-radius:12px;border:none;background:var(--surface2);color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">bar_chart</span>Resumen</button>
+      </div>
+    </div>
+    <sc-if value="{{ hasItems }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:18px;padding:22px 16px 0">
+        <sc-for list="{{ days }}" as="d" hint-placeholder-count="2">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">{{ d.label }}</div>
+            <div style="display:flex;flex-direction:column;gap:1px;background:var(--line);border-radius:18px;overflow:hidden">
+              <sc-for list="{{ d.rows }}" as="r" hint-placeholder-count="2">
+                <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);min-height:66px;box-sizing:border-box">
+                  <span style="width:42px;height:42px;border-radius:13px;background:{{ r.iconBg }};color:{{ r.iconFg }};display:grid;place-items:center;flex-shrink:0"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">{{ r.icon }}</span></span>
+                  <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.title }}</div><div style="font-size:13px;color:var(--ink2);margin-top:2px;line-height:1.3">{{ r.sub }}</div></div>
+                  <div style="text-align:right;flex-shrink:0"><div style="font-size:12px;color:var(--ink2)">{{ r.rLabel }}</div><div style="font-family:'Bricolage Grotesque';font-size:17px;font-weight:700;color:{{ r.rColor }}">{{ r.rAmt }}</div></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}">
+      <div style="margin:22px 16px 0;padding:32px 24px;border-radius:22px;border:1.5px dashed var(--line);display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">
+        <span style="width:64px;height:64px;border-radius:20px;background:var(--brandSoft);color:var(--brand);display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:32px;line-height:1">receipt_long</span></span>
+        <div style="font-family:'Bricolage Grotesque';font-size:22px;font-weight:700">Todavía no hay gastos</div>
+        <div style="font-size:15px;color:var(--ink2);line-height:1.45;max-width:270px;text-wrap:pretty">Cargá el primero: la nafta, la cabaña o el súper. Te lleva menos de 15 segundos.</div>
+      </div>
+    </sc-if>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:16px 16px {{ L.bot }};background:linear-gradient(to top,var(--bg) 72%,transparent)">
+    <button onClick="{{ openAdd }}" style="width:100%;height:58px;border-radius:{{ P.btnR }};border:none;background:var(--brand);color:var(--brandInk);font-family:inherit;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.14)"><span style="font-family:'Material Symbols Rounded';font-size:26px;line-height:1">add</span>Gasto</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ scr.balances }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;bottom:0;left:{{ L.sL }};right:{{ L.sR }};display:flex;flex-direction:column;background:var(--bg);animation:vqIn .22s ease-out">
+  <div style="flex-shrink:0;padding-top:{{ L.top }}">
+    <div style="height:{{ P.navH }};display:grid;grid-template-columns:{{ P.navCols }};align-items:center;gap:4px;padding:0 8px">
+      <button onClick="{{ goGroup }}" aria-label="Volver" style="justify-self:start;display:flex;align-items:center;height:44px;min-width:44px;padding:{{ P.backPad }};border:none;background:none;color:{{ P.backColor }};font-family:inherit;font-size:17px;cursor:pointer;border-radius:22px"><span style="font-family:'Material Symbols Rounded';font-size:{{ P.backSize }};line-height:1">{{ P.backIcon }}</span><sc-if value="{{ P.backText }}"><span>{{ tripName }}</span></sc-if></button>
+      <span style="font-size:{{ P.titleSize }};font-weight:{{ P.titleWeight }};justify-self:{{ P.titleJust }}">Balances</span>
+      <span></span>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding:0 16px 40px;display:flex;flex-direction:column;gap:22px">
+    <sc-if value="{{ allSettled }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:48px 12px 8px">
+        <span style="width:84px;height:84px;border-radius:42px;background:var(--posSoft);color:var(--pos);display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:44px;line-height:1;font-variation-settings:'wght' 600">check</span></span>
+        <h2 style="margin:0;font-family:'Bricolage Grotesque';font-size:30px;font-weight:700;letter-spacing:-0.02em">Todo saldado</h2>
+        <p style="margin:0;font-size:16px;color:var(--ink2);line-height:1.45;max-width:280px;text-wrap:pretty">Nadie le debe nada a nadie. Las cuentas del viaje quedaron claras.</p>
+        <button onClick="{{ goSummary }}" style="margin-top:6px;height:48px;padding:0 20px;border-radius:14px;border:none;background:var(--surface);color:var(--ink);font-family:inherit;font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;gap:6px"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">bar_chart</span>Ver resumen del viaje</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ noExp }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:40px 12px;text-align:center;font-size:15px;color:var(--ink2);line-height:1.45">Cuando carguen gastos, acá vas a ver quién le debe a quién.</div>
+    </sc-if>
+    <sc-if value="{{ hasTransfers }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="padding:4px 4px 2px">
+          <h1 style="margin:0;font-family:'Bricolage Grotesque';font-size:28px;font-weight:700;letter-spacing:-0.03em">Quién le paga a quién</h1>
+          <p style="margin:6px 0 0;font-size:14px;color:var(--ink2);line-height:1.4">Simplificamos las deudas para que hagan la menor cantidad de transferencias.</p>
+        </div>
+        <sc-for list="{{ transfers }}" as="t" hint-placeholder-count="3">
+          <div style="padding:14px;border-radius:18px;background:var(--surface);border:1.5px solid {{ t.bd }};display:flex;align-items:center;gap:12px">
+            <div style="display:flex;align-items:center;flex-shrink:0"><span style="width:34px;height:34px;border-radius:17px;background:{{ t.fBg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:13px">{{ t.fIni }}</span><span style="font-family:'Material Symbols Rounded';font-size:16px;line-height:1;color:var(--ink2);margin:0 2px">arrow_forward</span><span style="width:34px;height:34px;border-radius:17px;background:{{ t.tBg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:13px">{{ t.tIni }}</span></div>
+            <div style="flex:1;min-width:0;font-size:15px;line-height:1.35">{{ t.pre }} <span style="font-family:'Bricolage Grotesque';font-weight:700;font-size:16px;color:{{ t.amtColor }};white-space:nowrap">{{ t.amt }}</span> {{ t.post }}</div>
+            <button onClick="{{ t.onSettle }}" style="height:44px;padding:0 14px;border-radius:12px;border:none;background:{{ t.btnBg }};color:{{ t.btnFg }};font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;flex-shrink:0">Saldar</button>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasPeople }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">Cómo está cada uno</span>
+        <div style="display:flex;flex-direction:column;gap:1px;background:var(--line);border-radius:18px;overflow:hidden">
+          <sc-for list="{{ people }}" as="p" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);min-height:56px;box-sizing:border-box">
+              <span style="width:34px;height:34px;border-radius:17px;background:{{ p.bg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0">{{ p.ini }}</span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:15px;font-weight:650">{{ p.name }}</span><span style="font-size:12px;color:var(--ink2)">{{ p.tag }}</span></div>
+              <div style="text-align:right"><div style="font-size:12px;font-weight:700;color:{{ p.color }}">{{ p.label }}</div><div style="font-family:'Bricolage Grotesque';font-size:16px;font-weight:700;color:{{ p.color }}">{{ p.amt }}</div></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasPayments }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">Pagos registrados</span>
+        <div style="display:flex;flex-direction:column;gap:1px;background:var(--line);border-radius:18px;overflow:hidden">
+          <sc-for list="{{ payments }}" as="p" hint-placeholder-count="1">
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);min-height:52px;box-sizing:border-box">
+              <span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--pos)">payments</span>
+              <span style="flex:1;font-size:15px">{{ p.text }}</span>
+              <span style="font-family:'Bricolage Grotesque';font-size:16px;font-weight:700">{{ p.amt }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ scr.summary }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;bottom:0;left:{{ L.sL }};right:{{ L.sR }};display:flex;flex-direction:column;background:var(--bg);animation:vqIn .22s ease-out">
+  <div style="flex-shrink:0;padding-top:{{ L.top }}">
+    <div style="height:{{ P.navH }};display:grid;grid-template-columns:{{ P.navCols }};align-items:center;gap:4px;padding:0 8px">
+      <button onClick="{{ goGroup }}" aria-label="Volver" style="justify-self:start;display:flex;align-items:center;height:44px;min-width:44px;padding:{{ P.backPad }};border:none;background:none;color:{{ P.backColor }};font-family:inherit;font-size:17px;cursor:pointer;border-radius:22px"><span style="font-family:'Material Symbols Rounded';font-size:{{ P.backSize }};line-height:1">{{ P.backIcon }}</span><sc-if value="{{ P.backText }}"><span>{{ tripName }}</span></sc-if></button>
+      <span style="font-size:{{ P.titleSize }};font-weight:{{ P.titleWeight }};justify-self:{{ P.titleJust }}">Resumen del viaje</span>
+      <button onClick="{{ shareSummary }}" aria-label="Compartir" style="justify-self:end;width:44px;height:44px;border-radius:22px;border:none;background:none;color:{{ P.backColor }};display:grid;place-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:24px;line-height:1">{{ P.shareIcon }}</span></button>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding:4px 16px 40px;display:flex;flex-direction:column;gap:22px">
+    <div style="padding:20px;border-radius:24px;background:var(--brand);color:var(--brandInk);display:flex;flex-direction:column;gap:2px">
+      <span style="font-size:15px;font-weight:650">{{ tripEmoji }} {{ tripName }} · {{ Su.dates }}</span>
+      <span style="font-size:14px;font-weight:600;margin-top:16px">Total gastado</span>
+      <span style="font-family:'Bricolage Grotesque';font-size:46px;font-weight:700;letter-spacing:-0.03em;line-height:1.05">{{ Su.total }}</span>
+      <span style="font-size:14px;margin-top:4px">{{ Su.meta }}</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="padding:0 4px"><div style="font-size:17px;font-weight:700">Cuánto gastó cada uno</div><div style="font-size:13px;color:var(--ink2);margin-top:2px">Lo que le tocó a cada persona, sin importar quién pagó.</div></div>
+      <div style="display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:20px;background:var(--surface)">
+        <sc-for list="{{ Su.rows }}" as="r" hint-placeholder-count="4">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="width:30px;height:30px;border-radius:15px;background:{{ r.bg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0">{{ r.ini }}</span>
+              <span style="flex:1;font-size:15px;font-weight:650">{{ r.name }}</span>
+              <span style="font-family:'Bricolage Grotesque';font-size:17px;font-weight:700">{{ r.amt }}</span>
+            </div>
+            <div style="height:8px;border-radius:4px;background:var(--surface2);overflow:hidden"><div style="height:100%;width:{{ r.pct }}%;border-radius:4px;background:var(--brand)"></div></div>
+            <span style="font-size:12px;color:var(--ink2)">{{ r.paid }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;background:var(--surface)">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="width:42px;height:42px;border-radius:13px;background:{{ Su.pendBg }};color:{{ Su.pendColor }};display:grid;place-items:center;flex-shrink:0"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">{{ Su.pendIcon }}</span></span>
+        <div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--ink2)">Quedó por saldar</div><div style="font-family:'Bricolage Grotesque';font-size:24px;font-weight:700;color:{{ Su.pendColor }}">{{ Su.pending }}</div><div style="font-size:13px;color:var(--ink2)">{{ Su.pendingSub }}</div></div>
+      </div>
+      <button onClick="{{ goBalances }}" style="height:44px;border-radius:12px;border:none;background:var(--brandSoft);color:var(--brand);font-family:inherit;font-weight:700;font-size:15px;cursor:pointer">Ver balances</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ scr.profile }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;bottom:0;left:{{ L.sL }};right:{{ L.sR }};display:flex;flex-direction:column;background:var(--bg);animation:vqIn .22s ease-out">
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding-top:{{ L.top }};padding-bottom:110px">
+    <h1 style="margin:0;padding:8px 20px 8px;font-family:'Bricolage Grotesque';font-size:34px;font-weight:700;letter-spacing:-0.03em">Perfil</h1>
+    <div style="display:flex;flex-direction:column;gap:20px;padding:0 16px">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px">
+        <span style="width:96px;height:96px;border-radius:48px;background:{{ meAv.bg }};color:#1B1A17;display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:700;font-size:40px">{{ meAv.ini }}</span>
+        <button onClick="{{ Pr.photo }}" style="height:44px;padding:0 12px;border:none;background:none;color:var(--brand);font-family:inherit;font-size:15px;font-weight:650;cursor:pointer">Cambiar foto</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:1px;background:var(--line);border-radius:18px;overflow:hidden">
+        <label style="display:flex;flex-direction:column;gap:2px;padding:10px 16px;background:var(--surface)"><span style="font-size:12px;font-weight:650;color:var(--ink2)">Nombre</span><input value="{{ Pr.name }}" onChange="{{ Pr.onName }}" style="height:30px;border:none;outline:none;background:transparent;font-size:17px;padding:0"></label>
+        <div style="display:flex;flex-direction:column;gap:2px;padding:10px 16px;background:var(--surface)"><span style="font-size:12px;font-weight:650;color:var(--ink2)">Email</span><span style="font-size:17px;line-height:30px;color:var(--ink2)">{{ Pr.email }}</span></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;background:var(--surface)">
+          <label style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:650;color:var(--ink2)">Alias para cobrar</span><input value="{{ Pr.alias }}" onChange="{{ Pr.onAlias }}" style="height:30px;border:none;outline:none;background:transparent;font-size:17px;padding:0;font-family:ui-monospace,'SF Mono',Menlo,monospace"></label>
+          <button onClick="{{ Pr.copy }}" aria-label="Copiar alias" style="width:44px;height:44px;border-radius:12px;border:none;background:var(--surface2);color:var(--ink);display:grid;place-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">content_copy</span></button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">Moneda preferida</span>
+        <div style="display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)">
+          <sc-for list="{{ Pr.pref }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.onPick }}" style="flex:1;height:40px;border-radius:9px;border:none;background:{{ o.bg }};box-shadow:{{ o.sh }};color:{{ o.color }};font-family:inherit;font-size:15px;font-weight:{{ o.w }};cursor:pointer">{{ o.label }}</button></sc-for>
+        </div>
+        <span style="font-size:12px;color:var(--ink2);padding-left:4px">El total de Inicio se muestra en esta moneda.</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">Apariencia</span>
+        <div style="display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)">
+          <sc-for list="{{ Pr.theme }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.onPick }}" style="flex:1;height:40px;border-radius:9px;border:none;background:{{ o.bg }};box-shadow:{{ o.sh }};color:{{ o.color }};font-family:inherit;font-size:15px;font-weight:{{ o.w }};cursor:pointer">{{ o.label }}</button></sc-for>
+        </div>
+      </div>
+      <button onClick="{{ logout }}" style="height:52px;border-radius:16px;border:none;background:var(--surface);color:var(--neg);font-family:inherit;font-size:17px;font-weight:650;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">logout</span>Cerrar sesión</button>
+      <span style="text-align:center;font-size:12px;color:var(--ink2)">Vaquita 1.0 · Gratis y sin límites</span>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ deskModal }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(10,10,9,.4);z-index:15;animation:vqFade .2s"></div>
+</sc-if>
+
+<sc-if value="{{ scr.create }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:{{ L.mL }};top:{{ L.mT }};width:{{ L.mW }};height:{{ L.mH }};border-radius:{{ L.mR }};overflow:hidden;z-index:20;display:flex;flex-direction:column;background:var(--bg);animation:vqUp .28s cubic-bezier(.2,.8,.2,1)">
+  <div style="flex-shrink:0;padding-top:{{ L.mtop }}">
+    <div style="height:{{ P.navH }};display:grid;grid-template-columns:{{ P.navCols }};align-items:center;gap:4px;padding:0 8px">
+      <button onClick="{{ C.cancel }}" aria-label="Cancelar" style="justify-self:start;height:44px;min-width:44px;padding:0 8px;border:none;background:none;color:{{ P.backColor }};font-family:inherit;font-size:17px;cursor:pointer;display:grid;place-items:center;border-radius:22px"><sc-if value="{{ P.ios }}"><span>Cancelar</span></sc-if><sc-if value="{{ P.closeIcon }}"><span style="font-family:'Material Symbols Rounded';font-size:24px;line-height:1">close</span></sc-if></button>
+      <span style="font-size:{{ P.titleSize }};font-weight:{{ P.titleWeight }};justify-self:{{ P.titleJust }}">Nuevo grupo</span>
+      <span></span>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding:8px 16px 120px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+      <div style="width:88px;height:88px;border-radius:26px;background:var(--surface);display:grid;place-items:center;font-size:48px">{{ C.emoji }}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+        <sc-for list="{{ C.emojis }}" as="e" hint-placeholder-count="7">
+          <button onClick="{{ e.onPick }}" style="width:44px;height:44px;border-radius:12px;border:2px solid {{ e.bd }};background:var(--surface);font-size:22px;cursor:pointer;padding:0">{{ e.emoji }}</button>
+        </sc-for>
+        <button onClick="{{ C.photo }}" aria-label="Elegir foto" style="width:44px;height:44px;border-radius:12px;border:2px dashed var(--line);background:transparent;color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">add_a_photo</span></button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">Nombre del grupo</span>
+      <input value="{{ C.name }}" onChange="{{ C.onName }}" placeholder="Ej: Bariloche, Asado del sábado" style="height:52px;border-radius:14px;border:1.5px solid {{ C.bd }};background:var(--surface);padding:0 16px;font-size:17px;outline:none">
+      <sc-if value="{{ C.err }}"><span style="font-size:13px;color:var(--neg);font-weight:650;display:flex;gap:6px;align-items:center;padding-left:4px"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1">error</span>Ponele un nombre al grupo.</span></sc-if>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">Moneda base</span>
+      <div style="display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)">
+        <sc-for list="{{ C.curSeg }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.onPick }}" style="flex:1;height:40px;border-radius:9px;border:none;background:{{ o.bg }};box-shadow:{{ o.sh }};color:{{ o.color }};font-family:inherit;font-size:15px;font-weight:{{ o.w }};cursor:pointer">{{ o.label }}</button></sc-for>
+      </div>
+      <span style="font-size:13px;color:var(--ink2);padding-left:4px;line-height:1.4">Los balances se calculan en esta moneda. Igual podés cargar gastos en dólares o en la moneda del lugar.</span>
+    </div>
+    <div style="border-radius:16px;background:var(--surface);overflow:hidden">
+      <button onClick="{{ C.toggleDates }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:0 16px;border:none;background:none;font-family:inherit;color:var(--ink);cursor:pointer">
+        <span style="display:flex;align-items:baseline;gap:8px"><span style="font-size:17px">Fechas del viaje</span><span style="font-size:13px;color:var(--ink2)">Opcional</span></span>
+        <span style="width:51px;height:31px;border-radius:16px;background:{{ C.track }};position:relative;flex-shrink:0;transition:background .2s"><span style="position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transform:translateX({{ C.knob }});transition:transform .2s"></span></span>
+      </button>
+      <sc-if value="{{ C.dates }}">
+        <div style="display:flex;gap:1px;background:var(--line);border-top:1px solid var(--line)">
+          <div style="flex:1;background:var(--surface);padding:10px 16px"><div style="font-size:12px;color:var(--ink2)">Desde</div><div style="font-size:16px;font-weight:650">Sáb 12 dic</div></div>
+          <div style="flex:1;background:var(--surface);padding:10px 16px"><div style="font-size:12px;color:var(--ink2)">Hasta</div><div style="font-size:16px;font-weight:650">Vie 18 dic</div></div>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px {{ L.bot }};background:var(--bg)">
+    <button onClick="{{ C.submit }}" style="width:100%;height:56px;border-radius:{{ P.btnR }};border:none;background:var(--brand);color:var(--brandInk);font-family:inherit;font-size:17px;font-weight:700;cursor:pointer">Crear grupo</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ scr.invite }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:{{ L.mL }};top:{{ L.mT }};width:{{ L.mW }};height:{{ L.mH }};border-radius:{{ L.mR }};overflow:hidden;z-index:20;display:flex;flex-direction:column;background:var(--bg);animation:vqIn .22s ease-out">
+  <div style="flex-shrink:0;padding-top:{{ L.mtop }}">
+    <div style="height:{{ P.navH }};display:grid;grid-template-columns:{{ P.navCols }};align-items:center;gap:4px;padding:0 8px">
+      <button onClick="{{ goGroup }}" aria-label="Volver" style="justify-self:start;display:flex;align-items:center;height:44px;min-width:44px;padding:{{ P.backPad }};border:none;background:none;color:{{ P.backColor }};font-family:inherit;font-size:17px;cursor:pointer;border-radius:22px"><span style="font-family:'Material Symbols Rounded';font-size:{{ P.backSize }};line-height:1">{{ P.backIcon }}</span><sc-if value="{{ P.backText }}"><span>{{ tripName }}</span></sc-if></button>
+      <span style="font-size:{{ P.titleSize }};font-weight:{{ P.titleWeight }};justify-self:{{ P.titleJust }}">Invitar</span>
+      <span></span>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding:4px 16px 120px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 16px 16px;border-radius:22px;background:var(--surface)">
+      <div style="text-align:center"><div style="font-family:'Bricolage Grotesque';font-size:22px;font-weight:700;letter-spacing:-0.02em">Sumá gente a {{ tripEmoji }} {{ tripName }}</div><div style="font-size:14px;color:var(--ink2);margin-top:4px">Mandales el link o que escaneen el código.</div></div>
+      <div style="padding:12px;background:#fff;border-radius:16px;border:1px solid var(--line)"><canvas ref="{{ qrRef }}" style="width:150px;height:150px;display:block;image-rendering:pixelated"></canvas></div>
+      <div style="display:flex;align-items:center;gap:8px;width:100%;background:var(--surface2);border-radius:12px;padding:4px 4px 4px 14px;box-sizing:border-box">
+        <span style="flex:1;min-width:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">vaquita.app/u/BRC-7K4Q</span>
+        <button onClick="{{ I.copy }}" style="height:44px;padding:0 12px;border-radius:9px;border:none;background:var(--surface);color:var(--ink);font-family:inherit;font-weight:650;font-size:14px;display:flex;gap:6px;align-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1">content_copy</span>Copiar</button>
+      </div>
+      <button onClick="{{ I.share }}" style="width:100%;height:50px;border-radius:{{ P.btnR }};border:none;background:var(--brand);color:var(--brandInk);font-family:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">{{ P.shareIcon }}</span>Compartir invitación</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">Sumar a alguien sin cuenta</span>
+      <div style="display:flex;gap:8px">
+        <input value="{{ I.guestName }}" onChange="{{ I.onGuest }}" onKeyDown="{{ I.guestKey }}" placeholder="Nombre, ej. Lucía" style="flex:1;min-width:0;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:0 14px;font-size:16px;outline:none">
+        <button onClick="{{ I.addGuest }}" style="height:48px;padding:0 16px;border-radius:12px;border:none;background:var(--brandSoft);color:var(--brand);font-family:inherit;font-weight:700;font-size:15px;cursor:pointer">Agregar</button>
+      </div>
+      <span style="font-size:13px;color:var(--ink2);padding-left:4px;line-height:1.4">Aparece en los gastos aunque no tenga la app. Si después se la baja, se queda con su lugar.</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">Tus contactos</span>
+      <div style="display:flex;flex-direction:column;gap:1px;background:var(--line);border-radius:18px;overflow:hidden">
+        <sc-for list="{{ I.contacts }}" as="c" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 10px 8px 14px;background:var(--surface);min-height:60px;box-sizing:border-box">
+            <span style="width:38px;height:38px;border-radius:19px;background:{{ c.bg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:14px;flex-shrink:0">{{ c.ini }}</span>
+            <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:650">{{ c.name }}</div><div style="font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.email }}</div></div>
+            <button onClick="{{ c.onInvite }}" style="height:44px;min-width:92px;padding:0 14px;border-radius:22px;border:none;background:{{ c.bbg }};color:{{ c.bfg }};font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">{{ c.btn }}</button>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:13px;font-weight:700;color:var(--ink2);padding-left:4px">En el grupo · {{ I.count }}</span>
+      <div style="display:flex;flex-direction:column;gap:1px;background:var(--line);border-radius:18px;overflow:hidden">
+        <sc-for list="{{ I.members }}" as="m" hint-placeholder-count="2">
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--surface);min-height:56px;box-sizing:border-box">
+            <span style="width:34px;height:34px;border-radius:17px;background:{{ m.bg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0">{{ m.ini }}</span>
+            <span style="flex:1;font-size:15px;font-weight:650">{{ m.name }}</span>
+            <span style="font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:{{ m.tagBg }};color:{{ m.tagFg }}">{{ m.tag }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px {{ L.bot }};background:var(--bg)">
+    <button onClick="{{ goGroup }}" style="width:100%;height:56px;border-radius:{{ P.btnR }};border:none;background:var(--ink);color:var(--bg);font-family:inherit;font-size:17px;font-weight:700;cursor:pointer">Ir al grupo</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ scr.add }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:{{ L.mL }};top:{{ L.mT }};width:{{ L.mW }};height:{{ L.mH }};border-radius:{{ L.mR }};overflow:hidden;z-index:20;display:flex;flex-direction:column;background:var(--bg);animation:vqUp .28s cubic-bezier(.2,.8,.2,1)">
+  <div style="flex-shrink:0;padding-top:{{ L.mtop }}">
+    <div style="height:{{ P.navH }};display:grid;grid-template-columns:{{ P.navCols }};align-items:center;gap:4px;padding:0 8px">
+      <button onClick="{{ cancelAdd }}" aria-label="Cancelar" style="justify-self:start;height:44px;min-width:44px;padding:0 8px;border:none;background:none;color:{{ P.backColor }};font-family:inherit;font-size:17px;cursor:pointer;display:grid;place-items:center;border-radius:22px"><sc-if value="{{ P.ios }}"><span>Cancelar</span></sc-if><sc-if value="{{ P.closeIcon }}"><span style="font-family:'Material Symbols Rounded';font-size:24px;line-height:1">close</span></sc-if></button>
+      <div style="justify-self:{{ P.titleJust }};display:flex;flex-direction:column;align-items:{{ P.titleItems }}"><span style="font-size:{{ P.titleSize }};font-weight:{{ P.titleWeight }}">Nuevo gasto</span><span style="font-size:12px;color:var(--ink2)">{{ tripEmoji }} {{ tripName }}</span></div>
+      <span></span>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding:0 16px 120px;display:flex;flex-direction:column;gap:14px">
+    <sc-if value="{{ offline }}"><div style="padding:10px 12px;border-radius:12px;background:var(--warnSoft);color:var(--warn);display:flex;gap:10px;align-items:center;font-size:13px;font-weight:650;line-height:1.3"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">cloud_off</span><span>Sin conexión. El gasto se guarda y se sincroniza cuando vuelvas.</span></div></sc-if>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 2px">
+      <button onClick="{{ F.toggleCur }}" aria-label="Moneda" style="height:44px;padding:0 10px 0 16px;border-radius:22px;border:none;background:var(--surface2);color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;display:flex;align-items:center;gap:2px;cursor:pointer">{{ F.cur }}<span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">expand_more</span></button>
+      <sc-if value="{{ F.curMenu }}">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+          <sc-for list="{{ F.curChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.onPick }}" style="height:48px;padding:0 14px;border-radius:12px;border:1.5px solid {{ c.bd }};background:{{ c.bg }};color:var(--ink);font-family:inherit;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.15;cursor:pointer"><span style="font-weight:700;font-size:14px">{{ c.code }}</span><span style="font-size:11px;color:var(--ink2)">{{ c.label }}</span></button></sc-for>
+        </div>
+      </sc-if>
+      <div style="display:flex;align-items:baseline;justify-content:center;gap:6px;max-width:100%">
+        <span style="font-family:'Bricolage Grotesque';font-size:30px;font-weight:600;color:var(--ink2)">{{ F.sym }}</span>
+        <input ref="{{ amtRef }}" value="{{ F.amountStr }}" onChange="{{ F.onAmt }}" inputMode="decimal" placeholder="0" aria-label="Monto" style="width:{{ F.amtW }};max-width:280px;border:none;outline:none;background:transparent;font-family:'Bricolage Grotesque';font-size:60px;font-weight:700;letter-spacing:-0.03em;padding:0;color:var(--ink);caret-color:var(--brand)">
+      </div>
+      <sc-if value="{{ F.hasAmtErr }}"><span style="font-size:14px;color:var(--neg);font-weight:650;display:flex;gap:6px;align-items:center"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1">error</span>Ingresá un monto para guardar el gasto.</span></sc-if>
+      <sc-if value="{{ F.foreign }}">
+        <button onClick="{{ openFx }}" style="display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 8px 6px 12px;border-radius:14px;border:1.5px solid {{ F.fxBd }};background:{{ F.fxBg }};color:{{ F.fxColor }};font-family:inherit;cursor:pointer;text-align:left">
+          <span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">{{ F.fxIcon }}</span>
+          <span style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:15px;font-weight:700;color:var(--ink)">{{ F.fxMain }}</span><span style="font-size:12px;font-weight:650">{{ F.fxSub }}</span></span>
+          <span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:var(--ink2)">chevron_right</span>
+        </button>
+      </sc-if>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:6px">
+      <button onClick="{{ F.toggleCat }}" aria-label="Categoría" style="width:44px;height:44px;border-radius:12px;border:none;background:{{ F.catBg }};color:{{ F.catFg }};display:grid;place-items:center;cursor:pointer;flex-shrink:0"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">{{ F.catIcon }}</span></button>
+      <input value="{{ F.desc }}" onChange="{{ F.onDesc }}" placeholder="Descripción (ej. Nafta)" style="flex:1;min-width:0;height:44px;border:none;outline:none;background:transparent;font-size:17px">
+    </div>
+    <div style="display:flex;flex-direction:column;background:var(--surface);border-radius:18px;overflow:hidden">
+      <button onClick="{{ F.togglePay }}" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:0 14px;border:none;background:transparent;width:100%;font-family:inherit;color:var(--ink);cursor:pointer">
+        <span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--ink2)">account_balance_wallet</span><span style="font-size:16px;flex:1;text-align:left">Pagó</span><span style="font-size:16px;font-weight:700;color:{{ F.payColor }}">{{ F.payValue }}</span><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--ink2);transform:rotate({{ F.payRot }});transition:transform .2s">expand_more</span>
+      </button>
+      <sc-if value="{{ F.openPay }}">
+        <div style="padding:2px 14px 14px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)">
+            <sc-for list="{{ F.payModes }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.onPick }}" style="flex:1;height:38px;border-radius:9px;border:none;background:{{ o.bg }};box-shadow:{{ o.sh }};color:{{ o.color }};font-family:inherit;font-size:14px;font-weight:{{ o.w }};cursor:pointer">{{ o.label }}</button></sc-for>
+          </div>
+          <sc-if value="{{ F.paySingle }}">
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ F.payChips }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.onPick }}" style="height:44px;padding:0 14px 0 6px;border-radius:22px;border:1.5px solid {{ p.bd }};background:{{ p.bg }};display:flex;align-items:center;gap:8px;font-family:inherit;font-size:15px;font-weight:650;color:var(--ink);cursor:pointer"><span style="width:32px;height:32px;border-radius:16px;background:{{ p.av }};color:#1B1A17;display:grid;place-items:center;font-size:13px;font-weight:700">{{ p.ini }}</span>{{ p.name }}</button></sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ F.payMulti }}">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <sc-for list="{{ F.payRows }}" as="m" hint-placeholder-count="4">
+                <div style="display:flex;align-items:center;gap:10px;min-height:48px">
+                  <span style="width:32px;height:32px;border-radius:16px;background:{{ m.bg }};color:#1B1A17;display:grid;place-items:center;font-size:13px;font-weight:700;flex-shrink:0">{{ m.ini }}</span>
+                  <span style="flex:1;font-size:15px;font-weight:650">{{ m.name }}</span>
+                  <div style="display:flex;align-items:center;gap:4px;height:44px;padding:0 10px;border-radius:12px;background:var(--surface2);width:132px;box-sizing:border-box"><span style="font-size:14px;color:var(--ink2)">{{ F.sym }}</span><input value="{{ m.val }}" onChange="{{ m.onVal }}" inputMode="decimal" placeholder="0" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;font-weight:650;text-align:right"></div>
+                </div>
+              </sc-for>
+              <div style="display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:{{ F.payInfoBg }};color:{{ F.payInfoColor }};font-size:14px;font-weight:650;line-height:1.35"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">{{ F.payInfoIcon }}</span><span>{{ F.payInfo }}</span></div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+      <div style="height:1px;background:var(--line);margin-left:48px"></div>
+      <button onClick="{{ F.toggleSplit }}" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:0 14px;border:none;background:transparent;width:100%;font-family:inherit;color:var(--ink);cursor:pointer">
+        <span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--ink2)">call_split</span><span style="font-size:16px;flex:1;text-align:left">Dividido</span><span style="font-size:16px;font-weight:700;color:{{ F.splitColor }}">{{ F.splitValue }}</span><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--ink2);transform:rotate({{ F.splitRot }});transition:transform .2s">expand_more</span>
+      </button>
+      <sc-if value="{{ F.openSplit }}">
+        <div style="padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)">
+            <sc-for list="{{ F.splitTabs }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.onPick }}" style="flex:1;height:38px;border-radius:9px;border:none;background:{{ o.bg }};box-shadow:{{ o.sh }};color:{{ o.color }};font-family:inherit;font-size:14px;font-weight:{{ o.w }};cursor:pointer">{{ o.label }}</button></sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <sc-for list="{{ F.splitRows }}" as="m" hint-placeholder-count="4">
+              <div style="display:flex;align-items:center;gap:10px;min-height:48px">
+                <sc-if value="{{ m.isEq }}"><button onClick="{{ m.onToggle }}" aria-label="Incluir" style="width:44px;height:44px;margin-left:-8px;margin-right:-6px;border:none;background:none;color:{{ m.checkColor }};cursor:pointer;display:grid;place-items:center;padding:0"><span style="font-family:'Material Symbols Rounded';font-size:26px;line-height:1;font-variation-settings:{{ m.fill }}">{{ m.checkIcon }}</span></button></sc-if>
+                <span style="width:32px;height:32px;border-radius:16px;background:{{ m.bg }};color:#1B1A17;display:grid;place-items:center;font-size:13px;font-weight:700;flex-shrink:0;opacity:{{ m.op }}">{{ m.ini }}</span>
+                <span style="flex:1;min-width:0;font-size:15px;font-weight:650;opacity:{{ m.op }}">{{ m.name }}</span>
+                <sc-if value="{{ m.isEq }}"><span style="font-size:15px;color:var(--ink2)">{{ m.shareText }}</span></sc-if>
+                <sc-if value="{{ m.isInput }}">
+                  <div style="display:flex;align-items:center;gap:4px;height:44px;padding:0 10px;border-radius:12px;background:var(--surface2);width:122px;box-sizing:border-box">
+                    <span style="font-size:14px;color:var(--ink2)">{{ m.prefix }}</span>
+                    <input value="{{ m.val }}" onChange="{{ m.onVal }}" inputMode="decimal" placeholder="0" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;font-weight:650;text-align:right">
+                    <span style="font-size:14px;color:var(--ink2)">{{ m.suffix }}</span>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ m.isSh }}">
+                  <div style="display:flex;align-items:center;gap:4px">
+                    <span style="font-size:13px;color:var(--ink2);margin-right:4px">{{ m.shareText }}</span>
+                    <button onClick="{{ m.dec }}" aria-label="Menos" style="width:44px;height:44px;border-radius:22px;border:none;background:var(--surface2);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">remove</span></button>
+                    <span style="width:22px;text-align:center;font-weight:700;font-size:17px">{{ m.sh }}</span>
+                    <button onClick="{{ m.inc }}" aria-label="Más" style="width:44px;height:44px;border-radius:22px;border:none;background:var(--surface2);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">add</span></button>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:{{ F.splitInfoBg }};color:{{ F.splitInfoColor }};font-size:14px;font-weight:650;line-height:1.35"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">{{ F.splitInfoIcon }}</span><span>{{ F.splitMsg }}</span></div>
+        </div>
+      </sc-if>
+      <div style="height:1px;background:var(--line);margin-left:48px"></div>
+      <button onClick="{{ F.toggleCat }}" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:0 14px;border:none;background:transparent;width:100%;font-family:inherit;color:var(--ink);cursor:pointer">
+        <span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--ink2)">sell</span><span style="font-size:16px;flex:1;text-align:left">Categoría</span><span style="font-size:16px;font-weight:700">{{ F.catLabel }}</span><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--ink2);transform:rotate({{ F.catRot }});transition:transform .2s">expand_more</span>
+      </button>
+      <sc-if value="{{ F.openCat }}">
+        <div style="padding:2px 14px 14px;display:flex;flex-wrap:wrap;gap:8px">
+          <sc-for list="{{ F.catChips }}" as="c" hint-placeholder-count="7"><button onClick="{{ c.onPick }}" style="height:44px;padding:0 14px 0 10px;border-radius:22px;border:1.5px solid {{ c.bd }};background:{{ c.bg }};display:flex;align-items:center;gap:6px;font-family:inherit;font-size:14px;font-weight:650;color:var(--ink);cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">{{ c.icon }}</span>{{ c.label }}</button></sc-for>
+        </div>
+      </sc-if>
+      <div style="height:1px;background:var(--line);margin-left:48px"></div>
+      <button onClick="{{ F.toggleDate }}" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:0 14px;border:none;background:transparent;width:100%;font-family:inherit;color:var(--ink);cursor:pointer">
+        <span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--ink2)">calendar_today</span><span style="font-size:16px;flex:1;text-align:left">Fecha</span><span style="font-size:16px;font-weight:700">{{ F.dayValue }}</span><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:var(--ink2);transform:rotate({{ F.dateRot }});transition:transform .2s">expand_more</span>
+      </button>
+      <sc-if value="{{ F.openDate }}">
+        <div style="padding:2px 14px 14px;display:flex;flex-wrap:wrap;gap:8px">
+          <sc-for list="{{ F.dayChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.onPick }}" style="height:44px;padding:0 16px;border-radius:22px;border:1.5px solid {{ c.bd }};background:{{ c.bg }};font-family:inherit;font-size:14px;font-weight:650;color:var(--ink);cursor:pointer">{{ c.label }}</button></sc-for>
+          <button onClick="{{ F.otherDay }}" style="height:44px;padding:0 14px;border-radius:22px;border:1.5px dashed var(--line);background:transparent;font-family:inherit;font-size:14px;font-weight:650;color:var(--ink2);cursor:pointer;display:flex;align-items:center;gap:6px"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1">calendar_month</span>Otra fecha</button>
+        </div>
+      </sc-if>
+    </div>
+    <sc-if value="{{ F.hasFxErr }}"><span style="font-size:14px;color:var(--neg);font-weight:650;display:flex;gap:6px;align-items:center;padding-left:4px"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1">error</span>Falta el tipo de cambio. Escribilo a mano para seguir.</span></sc-if>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px {{ L.bot }};background:var(--bg);border-top:1px solid var(--line)">
+    <button onClick="{{ save }}" style="width:100%;height:56px;border-radius:{{ P.btnR }};border:none;background:var(--brand);color:var(--brandInk);font-family:inherit;font-size:17px;font-weight:700;cursor:pointer">{{ F.saveLabel }}</button>
+  </div>
+
+  <sc-if value="{{ fxOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeFx }}" style="position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:40;animation:vqFade .2s"></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-radius:28px 28px 0 0;padding:8px 16px {{ L.bot }};display:flex;flex-direction:column;gap:14px;animation:vqSheet .3s cubic-bezier(.2,.8,.2,1)">
+      <div style="width:36px;height:5px;border-radius:3px;background:var(--line);align-self:center"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:'Bricolage Grotesque';font-size:22px;font-weight:700;letter-spacing:-0.02em">Tipo de cambio</span>
+        <button onClick="{{ closeFx }}" aria-label="Cerrar" style="width:44px;height:44px;border-radius:22px;border:none;background:var(--surface2);color:var(--ink);display:grid;place-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">close</span></button>
+      </div>
+      <div style="font-family:'Bricolage Grotesque';font-size:28px;font-weight:700;letter-spacing:-0.02em">{{ X.conv }}</div>
+      <div style="display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:{{ X.stBg }};color:{{ X.stColor }};font-size:14px;font-weight:650;line-height:1.35"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">{{ X.stIcon }}</span><span>{{ X.stText }}</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <sc-for list="{{ X.opts }}" as="o" hint-placeholder-count="2">
+          <button onClick="{{ o.onPick }}" style="display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 14px;border-radius:16px;border:1.5px solid {{ o.bd }};background:var(--surface);opacity:{{ o.op }};text-align:left;width:100%;font-family:inherit;color:var(--ink);cursor:pointer">
+            <span style="font-family:'Material Symbols Rounded';font-size:24px;line-height:1;color:{{ o.rc }};font-variation-settings:{{ o.fill }}">{{ o.radio }}</span>
+            <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:16px;font-weight:650">{{ o.label }}</span><span style="font-size:13px;font-weight:600;color:{{ o.metaColor }}">{{ o.meta }}</span></span>
+            <span style="font-family:'Bricolage Grotesque';font-size:20px;font-weight:700">{{ o.val }}</span>
+          </button>
+        </sc-for>
+        <div style="display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 8px 8px 14px;border-radius:16px;border:1.5px solid {{ X.manBd }};background:var(--surface);box-sizing:border-box">
+          <span style="font-family:'Material Symbols Rounded';font-size:24px;line-height:1;color:{{ X.manRc }};font-variation-settings:{{ X.manFill }}">{{ X.manRadio }}</span>
+          <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:16px;font-weight:650">Valor a mano</span><span style="font-size:13px;color:var(--ink2)">{{ X.manHint }}</span></span>
+          <div style="display:flex;align-items:center;gap:4px;height:44px;padding:0 10px;border-radius:12px;background:var(--surface2);width:120px;box-sizing:border-box"><span style="font-size:14px;color:var(--ink2)">$</span><input value="{{ X.manual }}" onChange="{{ X.onManual }}" onFocus="{{ X.pickManual }}" inputMode="decimal" placeholder="0" aria-label="Cotización a mano" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;font-weight:650;text-align:right"></div>
+        </div>
+      </div>
+      <button onClick="{{ closeFx }}" style="width:100%;height:56px;border-radius:{{ P.btnR }};border:none;background:var(--brand);color:var(--brandInk);font-family:inherit;font-size:17px;font-weight:700;cursor:pointer">Usar este valor</button>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ scr.settle }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:{{ L.mL }};top:{{ L.mT }};width:{{ L.mW }};height:{{ L.mH }};border-radius:{{ L.mR }};overflow:hidden;z-index:20;display:flex;flex-direction:column;background:var(--bg);animation:vqUp .28s cubic-bezier(.2,.8,.2,1)">
+  <div style="flex-shrink:0;padding-top:{{ L.mtop }}">
+    <div style="height:{{ P.navH }};display:grid;grid-template-columns:{{ P.navCols }};align-items:center;gap:4px;padding:0 8px">
+      <button onClick="{{ goBalances }}" aria-label="Cancelar" style="justify-self:start;height:44px;min-width:44px;padding:0 8px;border:none;background:none;color:{{ P.backColor }};font-family:inherit;font-size:17px;cursor:pointer;display:grid;place-items:center;border-radius:22px"><sc-if value="{{ P.ios }}"><span>Cancelar</span></sc-if><sc-if value="{{ P.closeIcon }}"><span style="font-family:'Material Symbols Rounded';font-size:24px;line-height:1">close</span></sc-if></button>
+      <span style="font-size:{{ P.titleSize }};font-weight:{{ P.titleWeight }};justify-self:{{ P.titleJust }}">Saldar deuda</span>
+      <span></span>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;scrollbar-width:none;padding:8px 16px 120px;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:56px;height:56px;border-radius:28px;background:{{ S.fBg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:21px">{{ S.fIni }}</span><span style="font-family:'Material Symbols Rounded';font-size:26px;line-height:1;color:var(--ink2)">arrow_forward</span><span style="width:56px;height:56px;border-radius:28px;background:{{ S.tBg }};color:#1B1A17;display:grid;place-items:center;font-weight:700;font-size:21px">{{ S.tIni }}</span></div>
+      <div style="font-size:17px;font-weight:650;margin-top:4px">{{ S.title }}</div>
+      <div style="display:flex;align-items:baseline;justify-content:center;gap:6px">
+        <span style="font-family:'Bricolage Grotesque';font-size:28px;font-weight:600;color:var(--ink2)">{{ S.sym }}</span>
+        <input value="{{ S.amtStr }}" onChange="{{ S.onAmt }}" inputMode="decimal" aria-label="Monto a pagar" style="width:{{ S.amtW }};max-width:280px;border:none;outline:none;background:transparent;font-family:'Bricolage Grotesque';font-size:52px;font-weight:700;letter-spacing:-0.03em;padding:0;color:var(--ink);caret-color:var(--brand);border-bottom:2px dashed var(--line)">
+      </div>
+      <div style="font-size:14px;color:var(--ink2);text-align:center">{{ S.sub }}</div>
+      <sc-if value="{{ S.hasErr }}"><span style="font-size:14px;color:var(--neg);font-weight:650;display:flex;gap:6px;align-items:center"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1">error</span>{{ S.err }}</span></sc-if>
+    </div>
+    <div style="display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)">
+      <sc-for list="{{ S.methods }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.onPick }}" style="flex:1;height:40px;border-radius:9px;border:none;background:{{ o.bg }};box-shadow:{{ o.sh }};color:{{ o.color }};font-family:inherit;font-size:15px;font-weight:{{ o.w }};cursor:pointer">{{ o.label }}</button></sc-for>
+    </div>
+    <sc-if value="{{ S.showAlias }}">
+      <div style="padding:16px;border-radius:20px;background:var(--surface);display:flex;flex-direction:column;gap:10px">
+        <span style="font-size:13px;font-weight:700;color:var(--ink2)">Alias de {{ S.toName }}</span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="flex:1;min-width:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:19px;font-weight:600;word-break:break-all">{{ S.alias }}</span>
+          <button onClick="{{ copyAlias }}" style="height:44px;padding:0 14px;border-radius:12px;border:none;background:{{ S.copyBg }};color:{{ S.copyFg }};font-family:inherit;font-weight:700;font-size:15px;display:flex;gap:6px;align-items:center;cursor:pointer;flex-shrink:0"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">{{ S.copyIcon }}</span>{{ S.copyLabel }}</button>
+        </div>
+        <span style="font-size:13px;color:var(--ink2);line-height:1.4">Copiá el alias, transferí desde tu banco o billetera y volvé para registrar el pago.</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ S.noAlias }}">
+      <div style="display:flex;gap:10px;padding:14px;border-radius:16px;background:var(--warnSoft);color:var(--warn);font-size:14px;font-weight:650;line-height:1.4"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">info</span><span>{{ S.toName }} no tiene cuenta ni alias cargado. Pedile los datos o pagale en efectivo.</span></div>
+    </sc-if>
+    <sc-if value="{{ S.cash }}">
+      <div style="display:flex;gap:10px;padding:14px;border-radius:16px;background:var(--surface);color:var(--ink2);font-size:14px;line-height:1.4"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">payments</span><span>Registrá el pago cuando le des la plata en mano.</span></div>
+    </sc-if>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px {{ L.bot }};background:var(--bg)">
+    <button onClick="{{ register }}" style="width:100%;height:56px;border-radius:{{ P.btnR }};border:none;background:var(--brand);color:var(--brandInk);font-family:inherit;font-size:17px;font-weight:700;cursor:pointer">Registrar pago</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showTabs }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;left:0;right:0;bottom:0;height:{{ P.tabH }};display:flex;justify-content:space-around;align-items:flex-start;padding-top:{{ P.tabPt }};box-sizing:border-box;background:{{ P.tabBg }};border-top:1px solid {{ P.tabBd }};z-index:5">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2">
+      <button onClick="{{ t.onClick }}" style="width:120px;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:none;font-family:inherit;font-size:12px;font-weight:{{ t.w }};color:{{ t.color }};cursor:pointer;padding:0;min-height:48px">
+        <span style="width:64px;height:32px;border-radius:16px;background:{{ t.ind }};display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-variation-settings:{{ t.fill }}">{{ t.icon }}</span></span>
+        {{ t.label }}
+      </button>
+    </sc-for>
+  </div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;left:50%;bottom:{{ L.toastB }};z-index:70;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:650;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:vqToast .25s ease-out;display:flex;gap:8px;align-items:center"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">check_circle</span>{{ toast }}</div>
+</sc-if>
+
+<sc-if value="{{ P.mobile }}" hint-placeholder-val="{{ true }}">
+  <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:{{ P.hiW }};height:{{ P.hiH }};border-radius:3px;background:var(--ink);z-index:80;pointer-events:none"></div>
+</sc-if>
+
+</div>
+</div>
+</div>
+</div>
+<sc-if value="{{ showPanel }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--ink2);font-weight:600">{{ screenCaption }}</span></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;820px&quot;,&quot;height&quot;:&quot;960px&quot;},&quot;start&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;welcome&quot;,&quot;home&quot;,&quot;create&quot;,&quot;invite&quot;,&quot;group&quot;,&quot;add&quot;,&quot;fx&quot;,&quot;balances&quot;,&quot;settle&quot;,&quot;summary&quot;,&quot;profile&quot;,&quot;empty&quot;,&quot;settled&quot;,&quot;offline&quot;,&quot;norate&quot;,&quot;errAmount&quot;,&quot;errSplit&quot;],&quot;default&quot;:&quot;welcome&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ios&quot;,&quot;android&quot;],&quot;default&quot;:&quot;ios&quot;,&quot;tsType&quot;:&quot;'ios'|'android'&quot;},&quot;layout&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;mobile&quot;,&quot;desktop&quot;],&quot;default&quot;:&quot;mobile&quot;,&quot;tsType&quot;:&quot;'mobile'|'desktop'&quot;},&quot;dark&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;offline&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;panel&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const TODAY=14;
+const DAY_S={12:'Sáb 12',13:'Ayer',14:'Hoy'};
+const DAY_L={12:'Sábado 12 de diciembre',13:'Domingo 13 de diciembre',14:'Hoy · lunes 14 de diciembre'};
+const PEOPLE={yo:{name:'Martín Ríos',short:'Vos',hue:255,email:'martin.rios@gmail.com'},sofi:{name:'Sofía Paz',short:'Sofía',hue:350,alias:'sofi.paz.mp',email:'sofi.paz@gmail.com'},juan:{name:'Juan Ferreyra',short:'Juan',hue:150,alias:'juan.ferreyra.uala',email:'juanferreyra@hotmail.com'},cami:{name:'Camila Ortiz',short:'Camila',hue:200,alias:'cami.ortiz.bna',email:'camiortiz@gmail.com'},nico:{name:'Nicolás Bianchi',short:'Nico',hue:40,alias:'nico.bianchi',email:'nbianchi@gmail.com'}};
+const LU={name:'Lucía',short:'Lucía',hue:85,guest:true};
+const CONTACTS=['sofi','juan','cami','nico'];
+const CATS=[{id:'transporte',label:'Transporte',icon:'local_gas_station',hue:255},{id:'alojamiento',label:'Alojamiento',icon:'cottage',hue:30},{id:'super',label:'Súper',icon:'shopping_cart',hue:150},{id:'bebidas',label:'Bebidas',icon:'sports_bar',hue:80},{id:'comida',label:'Comida',icon:'restaurant',hue:350},{id:'salidas',label:'Salidas',icon:'local_activity',hue:300},{id:'otros',label:'Otros',icon:'receipt_long',hue:220}];
+const KEYWORDS=[[/naft|combust|peaje|remis|uber|taxi|colectivo|micro|vuelo/i,'transporte'],[/caba|hotel|airbnb|hostel|depto|alquiler/i,'alojamiento'],[/s[uú]per|chino|almac|verdu|carni/i,'super'],[/cerve|birra|vino|fernet|bebida|trago/i,'bebidas'],[/asado|cena|almuerzo|desayuno|resto|pizza|helado|choco/i,'comida'],[/excursi|entrada|ski|aerosilla|boliche|cerro/i,'salidas']];
+const SYM={ARS:'$',USD:'US$',CLP:'CLP$',BRL:'R$'};
+const CURNAME={ARS:'Pesos',USD:'Dólares',CLP:'P. chilenos',BRL:'Reales'};
+const RATES={USD:[{id:'blue',label:'Dólar blue',today:1230,saved:1225},{id:'oficial',label:'Dólar oficial',today:1045,saved:1043}],CLP:[{id:'ref',label:'Peso chileno',today:1.32,saved:1.31}],BRL:[{id:'ref',label:'Real',today:215,saved:213}]};
+const OTHERS=[{emoji:'🍖',name:'Asado del sábado',sub:'6 personas',net:8000,cur:'ARS'},{emoji:'🌊',name:'Río 2026',sub:'3 personas · marzo',net:-40,cur:'USD'},{emoji:'🏠',name:'Depto Palermo',sub:'3 personas',net:0,cur:'ARS'}];
+const SEED_EXP=[
+ {id:'e1',desc:'Nafta',cat:'transporte',amount:84000,cur:'ARS',rate:1,payers:{yo:84000},splitMode:'equal',split:{yo:21000,sofi:21000,juan:21000,lu:21000},day:12},
+ {id:'e2',desc:'Cabaña 6 noches',cat:'alojamiento',amount:480,cur:'USD',rate:1230,rateLabel:'Dólar blue',payers:{sofi:590400},splitMode:'equal',split:{yo:147600,sofi:147600,juan:147600,lu:147600},day:12},
+ {id:'e3',desc:'Supermercado',cat:'super',amount:96000,cur:'ARS',rate:1,payers:{juan:96000},splitMode:'shares',split:{yo:16000,sofi:16000,juan:32000,lu:32000},day:13},
+ {id:'e4',desc:'Cerveza artesanal',cat:'bebidas',amount:36000,cur:'ARS',rate:1,payers:{lu:36000},splitMode:'equal',split:{yo:9000,sofi:9000,juan:9000,lu:9000},day:14}];
+const SCRIPTS=[{amountStr:'84.000',desc:'Nafta',cur:'ARS',day:12},{amountStr:'480',desc:'Cabaña 6 noches',cur:'USD',payer:'sofi',day:12,fxKind:'blue'},{amountStr:'96.000',desc:'Supermercado',cur:'ARS',payer:'juan',splitMode:'shares',shares:{yo:1,sofi:1,juan:2,lu:2},day:13,open:'split'}];
+const SCREENS=[['welcome','Bienvenida'],['home','Inicio'],['create','Crear grupo'],['invite','Invitar al grupo'],['group','Detalle del grupo'],['add','Cargar gasto'],['fx','Tipo de cambio'],['balances','Balances'],['settle','Saldar deuda'],['summary','Resumen del viaje'],['profile','Perfil']];
+const STATES=[['empty','Grupo vacío','inbox'],['settled','Todo saldado','task_alt'],['offline','Sin conexión','cloud_off'],['norate','Sin cotización','currency_exchange'],['errAmount','Error: monto vacío','error'],['errSplit','Error: la división no suma','error']];
+const MODAL={create:'home',add:'group',settle:'balances',invite:'group'};
+const URLS={welcome:'vaquita.app',home:'vaquita.app/grupos',create:'vaquita.app/grupos/nuevo',invite:'vaquita.app/g/bariloche/invitar',group:'vaquita.app/g/bariloche',add:'vaquita.app/g/bariloche/gasto/nuevo',balances:'vaquita.app/g/bariloche/balances',settle:'vaquita.app/g/bariloche/saldar',summary:'vaquita.app/g/bariloche/resumen',profile:'vaquita.app/perfil'};
+
+const r2=n=>Math.round(n*100)/100;
+const groupNum=s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+function numStr(n){const c=Math.round(Math.abs(n)*100);const i=Math.floor(c/100),d=c%100;return groupNum(String(i))+(d?','+String(d).padStart(2,'0'):'');}
+function fmt(n,cur){return SYM[cur||'ARS']+'\u00a0'+numStr(n);}
+function parseAmt(s){if(!s)return 0;return parseFloat(String(s).replace(/\./g,'').replace(',','.'))||0;}
+function cleanAmt(raw){let s=String(raw).replace(/[^\d,]/g,'');const i=s.indexOf(',');let a=i<0?s:s.slice(0,i);const b=i<0?null:s.slice(i+1).replace(/,/g,'').slice(0,2);a=a.replace(/^0+(?=\d)/,'');if(a===''&&b!==null)a='0';a=groupNum(a);return b!==null?a+','+b:a;}
+function joinNames(a){return a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:(a[0]||'');}
+function netOf(members,expenses,settlements){const n={};members.forEach(m=>n[m]=0);expenses.forEach(e=>{for(const p in e.payers)n[p]=(n[p]||0)+e.payers[p];for(const s in e.split)n[s]=(n[s]||0)-e.split[s];});settlements.forEach(t=>{n[t.from]=(n[t.from]||0)+t.amount;n[t.to]=(n[t.to]||0)-t.amount;});for(const k in n)n[k]=r2(n[k]);return n;}
+function transfersOf(n){const cr=[],db=[];for(const k in n){if(n[k]>0.009)cr.push([k,n[k]]);else if(n[k]<-0.009)db.push([k,-n[k]]);}cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);const out=[];let i=0,j=0;while(i<db.length&&j<cr.length){const x=Math.min(db[i][1],cr[j][1]);out.push({from:db[i][0],to:cr[j][0],amount:r2(x)});db[i][1]-=x;cr[j][1]-=x;if(db[i][1]<0.01)i++;if(cr[j][1]<0.01)j++;}return out;}
+function seg(items,cur,fn){return items.map(([v,label])=>{const on=v===cur;return {label,onPick:()=>fn(v),bg:on?'var(--surface)':'transparent',sh:on?'0 1px 3px rgba(0,0,0,.14)':'none',w:on?700:500,color:on?'var(--ink)':'var(--ink2)'};});}
+
+class Component extends DCLogic {
+  state={screen:'welcome',dark:null,offline:null,noRate:false,platform:null,layout:null,trip:null,members:['yo'],guests:{},expenses:[],settlements:[],form:null,fxOpen:false,settle:null,toast:null,visited:false,create:{name:'',emoji:'🏔️',cur:'ARS',dates:true,tried:false},guestName:'',profile:{name:'Martín Ríos',alias:'martin.rios.mp',pref:'ARS'}};
+  amtRef=el=>{this._amt=el;};
+  qrRef=el=>{if(!el)return;const N=25,s=6;el.width=N*s;el.height=N*s;const c=el.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,N*s,N*s);let seed=97;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};c.fillStyle='#1B1A17';const inF=(x,y)=>(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!inF(x,y)&&rnd()>0.52)c.fillRect(x*s,y*s,s,s);}[[0,0],[N-7,0],[0,N-7]].forEach(([fx,fy])=>{c.fillStyle='#1B1A17';c.fillRect(fx*s,fy*s,7*s,7*s);c.fillStyle='#fff';c.fillRect((fx+1)*s,(fy+1)*s,5*s,5*s);c.fillStyle='#1B1A17';c.fillRect((fx+2)*s,(fy+2)*s,3*s,3*s);});};
+  componentWillUnmount(){clearTimeout(this._t);}
+  hasPanel(){const p=this.props.panel;return p===undefined||p===null?true:(p!==false&&p!=='false');}
+  isDark(){const d=this.props.dark;return this.state.dark??(d===true||d==='true');}
+  isOffline(){const d=this.props.offline;return this.state.offline??(d===true||d==='true');}
+  plat(){return this.state.platform||this.props.platform||'ios';}
+  lay(){return this.state.layout||this.props.layout||'mobile';}
+  base(s){s=s||this.state;return (s.trip&&s.trip.cur)||'ARS';}
+  person(id,s){s=s||this.state;if(id==='yo')return {...PEOPLE.yo,name:s.profile.name};return PEOPLE[id]||s.guests[id]||{name:'?',short:'?',hue:0};}
+  short(id){return id==='yo'?'Vos':this.person(id).short;}
+  av(id){const p=this.person(id);return {ini:((p.name||'?').trim()[0]||'?').toUpperCase(),bg:`oklch(0.83 0.08 ${p.hue})`};}
+  flash(msg){clearTimeout(this._t);this.setState({toast:msg});this._t=setTimeout(()=>this.setState({toast:null}),2200);}
+  go(screen){this.setState(s=>({screen,fxOpen:false,visited:s.visited||screen==='balances'}));}
+  setF(p){this.setState(s=>({form:{...s.form,...(typeof p==='function'?p(s.form):p)}}));}
+  newForm(over,s){s=s||this.state;return {amountStr:'',cur:this.base(s),desc:'',cat:null,payMode:'single',payer:'yo',payAmts:{},splitMode:'equal',included:{},pct:{},shares:{},exact:{},day:TODAY,open:null,tried:false,fxKind:'blue',manualRate:'',curMenu:false,...over};}
+  seedData(kind){const exps=kind==='empty'?[]:SEED_EXP.map(e=>({...e,payers:{...e.payers},split:{...e.split}}));const members=['yo','sofi','juan','lu'];let settlements=[];if(kind==='settled'){settlements=transfersOf(netOf(members,exps,[])).map((t,i)=>({...t,id:'p'+i,day:TODAY,copied:true,method:'transfer'}));}return {trip:{name:'Bariloche',emoji:'🏔️',cur:'ARS',dates:true},members,guests:{lu:LU},expenses:exps,settlements};}
+  mkSettle(t,s){s=s||this.state;const to=this.person(t.to,s);const alias=t.to==='yo'?s.profile.alias:to.alias;return {from:t.from,to:t.to,max:t.amount,amtStr:numStr(t.amount),copied:false,method:alias?'transfer':'cash',tried:false};}
+  jumpState(k,s){const full=s.trip?{}:this.seedData('full');const m={...s,...full};const P={fxOpen:false,settle:null,form:null};const usd={amountStr:'480',desc:'Cabaña 6 noches',cur:'USD',payer:'sofi'};
+    switch(k){
+      case 'welcome':return {...P,screen:'welcome'};
+      case 'create':return {...P,screen:'create',create:{name:'',emoji:'🏔️',cur:'ARS',dates:true,tried:false}};
+      case 'home':case 'invite':case 'group':case 'summary':case 'profile':return {...P,...full,screen:k};
+      case 'balances':return {...P,...full,screen:'balances',visited:true};
+      case 'add':return {...P,...full,screen:'add',form:this.newForm({},m)};
+      case 'fx':return {...P,...full,screen:'add',form:this.newForm(usd,m),fxOpen:true};
+      case 'settle':{const tr=transfersOf(netOf(m.members,m.expenses,m.settlements));const t=tr.find(x=>x.from==='yo')||tr[0];return t?{...P,...full,screen:'settle',settle:this.mkSettle(t,m)}:{...P,...full,screen:'balances'};}
+      case 'empty':return {...P,...this.seedData('empty'),screen:'group'};
+      case 'settled':return {...P,...this.seedData('settled'),screen:'balances',visited:true};
+      case 'offline':return {...P,...full,offline:true,noRate:false,screen:'add',form:this.newForm(usd,m),fxOpen:true};
+      case 'norate':return {...P,...full,noRate:true,offline:false,screen:'add',form:this.newForm(usd,m),fxOpen:true};
+      case 'errAmount':return {...P,...full,screen:'add',form:this.newForm({desc:'Nafta',tried:true},m)};
+      case 'errSplit':return {...P,...full,screen:'add',form:this.newForm({amountStr:'96.000',desc:'Supermercado',payer:'juan',splitMode:'exact',exact:{yo:'20.000',sofi:'20.000',juan:'30.000',lu:'20.000'},open:'split',tried:true},m)};
+    }return {};}
+  jump(k){this.setState(s=>this.jumpState(k,s));}
+  rateOpts(cur){const off=this.isOffline(),nr=this.state.noRate;return (RATES[cur]||[]).map(o=>({...o,value:nr?null:(off?o.saved:o.today)}));}
+  rateFor(cur,kind,manual){const base=this.base();if(cur===base)return {rate:1};
+    if(kind==='manual'){const v=parseAmt(manual);return {rate:v>0?v:null,label:'Valor a mano'};}
+    const off=this.isOffline();const pick=c=>{if(c==='ARS')return {value:1,label:''};const o=this.rateOpts(c);return o.find(x=>x.id===kind)||o[0];};
+    const a=pick(cur),b=pick(base);if(!a||!b||!a.value||!b.value)return {rate:null};
+    return {rate:a.value/b.value,label:base==='ARS'?a.label:'Cotización cruzada',meta:off?'último guardado':'hoy'};}
+  calc(f){const mem=this.state.members,amount=parseAmt(f.amountStr),cur=f.cur,foreign=cur!==this.base();const fx=this.rateFor(cur,f.fxKind,f.manualRate);const shares={};let splitErr=null,splitInfo='';
+    if(f.splitMode==='equal'){const inc=mem.filter(m=>f.included[m]!==false);inc.forEach(m=>shares[m]=amount/inc.length);if(!inc.length)splitErr='Elegí al menos una persona.';else splitInfo=`Entre ${inc.length} de ${mem.length}`+(amount?` · ${fmt(amount/inc.length,cur)} cada uno`:'');}
+    else if(f.splitMode==='pct'){let sum=0;mem.forEach(m=>{const p=parseAmt(f.pct[m]);sum+=p;shares[m]=amount*p/100;});sum=r2(sum);if(Math.abs(sum-100)>0.001)splitErr=sum<100?`Los porcentajes suman ${numStr(sum)} %. Faltan ${numStr(100-sum)} %.`:`Los porcentajes suman ${numStr(sum)} %. Sobran ${numStr(sum-100)} %.`;else splitInfo='Suman 100 %';}
+    else if(f.splitMode==='shares'){let tot=0;mem.forEach(m=>tot+=(f.shares[m]??1));mem.forEach(m=>shares[m]=tot?amount*(f.shares[m]??1)/tot:0);if(!tot)splitErr='Asigná al menos una parte.';else splitInfo=`${tot} partes`+(amount?` · ${fmt(amount/tot,cur)} cada parte`:'');}
+    else {let sum=0;mem.forEach(m=>{const v=parseAmt(f.exact[m]);sum+=v;shares[m]=v;});const d=r2(amount-sum);if(Math.abs(d)>0.004)splitErr=d>0?`La división suma ${fmt(sum,cur)}. Faltan ${fmt(d,cur)} para llegar al total.`:`La división suma ${fmt(sum,cur)}. Te pasaste por ${fmt(-d,cur)}.`;else splitInfo=`Suma ${fmt(sum,cur)}, igual al total`;}
+    const payers={};let payErr=null,payInfo='';
+    if(f.payMode==='single')payers[f.payer]=amount;else{let sum=0;mem.forEach(m=>{const v=parseAmt(f.payAmts[m]);if(v){payers[m]=v;sum+=v;}});const d=r2(amount-sum);if(Math.abs(d)>0.004||!sum)payErr=d>0?`Los pagos suman ${fmt(sum,cur)}. Faltan ${fmt(d,cur)}.`:`Los pagos suman ${fmt(sum,cur)}. Sobran ${fmt(-d,cur)}.`;else payInfo=`Suma ${fmt(sum,cur)}, igual al total`;}
+    const amtErr=amount>0?null:'monto';const fxErr=foreign&&!fx.rate?'fx':null;
+    const cat=f.cat||(KEYWORDS.find(k=>k[0].test(f.desc))||[])[1]||'otros';
+    return {amount,cur,foreign,fx,shares,splitErr,splitInfo,payers,payErr,payInfo,amtErr,fxErr,cat,ok:!amtErr&&!splitErr&&!payErr&&!fxErr};}
+  openAdd=()=>{if(!this.state.trip){this.flash('Primero creá un grupo');return;}this.setState(s=>({screen:'add',form:this.newForm({},s),fxOpen:false}));setTimeout(()=>{try{this._amt&&this._amt.focus({preventScroll:true});}catch(e){}},320);};
+  save=()=>{const f=this.state.form,c=this.calc(f);if(!c.ok){this.setF({tried:true,open:c.amtErr?f.open:c.splitErr?'split':c.payErr?'pay':f.open});return;}
+    const rate=c.fx.rate;const conv=o=>{const r={};Object.keys(o).forEach(k=>{if(o[k]>0)r[k]=r2(o[k]*rate);});return r;};
+    const e={id:'e'+Date.now(),desc:f.desc.trim()||CATS.find(x=>x.id===c.cat).label,cat:c.cat,amount:c.amount,cur:f.cur,rate,rateLabel:c.foreign?c.fx.label:null,payers:conv(c.payers),splitMode:f.splitMode,split:conv(c.shares),day:f.day};
+    this.setState(s=>({expenses:[...s.expenses,e],screen:'group',form:null,fxOpen:false}));this.flash('Gasto guardado');};
+  createGroup=()=>{const c=this.state.create;if(!c.name.trim()){this.setState({create:{...c,tried:true}});return;}
+    this.setState({trip:{name:c.name.trim(),emoji:c.emoji,cur:c.cur,dates:c.dates},members:['yo'],guests:{},expenses:[],settlements:[],visited:false,screen:'invite'});this.flash('Grupo creado');};
+  addGuest=()=>{const s=this.state;const name=s.guestName.trim();if(!name){this.flash('Escribí un nombre');return;}const id=/^luc[ií]a$/i.test(name)?'lu':'g'+Date.now();if(s.members.includes(id)){this.flash(`${name} ya está en el grupo`);return;}this.setState({guests:{...s.guests,[id]:{name,short:name.split(' ')[0],hue:85,guest:true}},members:[...s.members,id],guestName:''});this.flash(`${name} se sumó sin cuenta`);};
+  invite(id){const s=this.state;if(s.members.includes(id))return;this.setState({members:[...s.members,id]});this.flash(`Invitación enviada a ${PEOPLE[id].short}`);}
+  copyAlias=()=>{const t=this.state.settle;const al=t.to==='yo'?this.state.profile.alias:this.person(t.to).alias;try{navigator.clipboard&&navigator.clipboard.writeText(al).catch(()=>{});}catch(e){}this.setState({settle:{...t,copied:true}});this.flash('Alias copiado');};
+  register=()=>{const t=this.state.settle;const a=parseAmt(t.amtStr);if(!a||a>t.max+0.009){this.setState({settle:{...t,tried:true}});return;}
+    this.setState(s=>({settlements:[...s.settlements,{id:'p'+Date.now(),from:t.from,to:t.to,amount:r2(a),day:TODAY,copied:t.copied,method:t.method}],settle:null,screen:'balances'}));this.flash('Pago registrado');};
+  setSplit(mode){this.setF(f=>{const mem=this.state.members;const p={splitMode:mode};const amt=parseAmt(f.amountStr);const n=mem.length;
+    if(mode==='pct'&&!mem.some(m=>f.pct[m])){const each=Math.floor(10000/n)/100;const o={};mem.forEach((m,i)=>o[m]=numStr(i===n-1?r2(100-each*(n-1)):each));p.pct=o;}
+    if(mode==='exact'&&amt&&!mem.some(m=>f.exact[m])){const each=Math.floor(amt*100/n)/100;const o={};mem.forEach((m,i)=>o[m]=numStr(i===n-1?r2(amt-each*(n-1)):each));p.exact=o;}
+    return p;});}
+  tourNext(){const s=this.state;const hasGuest=s.members.some(m=>s.guests[m]&&s.guests[m].guest);
+    if(s.screen==='welcome')return {label:'Entrar a la app',run:()=>this.go('home')};
+    if(!s.trip){if(s.screen!=='create')return {label:'Abrir “Nuevo grupo”',run:()=>this.jump('create')};if(!s.create.name.trim())return {label:'Completar el viaje a Bariloche',run:()=>this.setState({create:{...s.create,name:'Bariloche',emoji:'🏔️',cur:'ARS',dates:true}})};return {label:'Crear el grupo',run:this.createGroup};}
+    if(s.members.length<4||!hasGuest){if(s.screen!=='invite')return {label:'Ir a Invitar',run:()=>this.go('invite')};return {label:'Invitar a Sofía y Juan, y sumar a Lucía sin cuenta',run:()=>{const ms=[...s.members];['sofi','juan'].forEach(id=>{if(!ms.includes(id))ms.push(id);});const g={...s.guests};if(!hasGuest){g.lu=LU;ms.push('lu');}this.setState({members:ms,guests:g});this.flash('Sofía, Juan y Lucía en el grupo');}};}
+    const idx=!s.expenses.length?0:!s.expenses.some(e=>e.cur==='USD')?1:!s.expenses.some(e=>e.splitMode==='shares')?2:-1;
+    if(idx>=0){const sc=SCRIPTS[idx];if(s.screen!=='add')return {label:'Tocar “+ Gasto”',run:this.openAdd};if(s.form.amountStr!==sc.amountStr||s.form.desc!==sc.desc)return {label:'Completar: '+sc.desc+(sc.cur==='USD'?' en dólares':sc.splitMode==='shares'?' por partes':''),run:()=>this.setState({form:{...this.newForm({},s),...sc},fxOpen:false})};return {label:'Guardar el gasto',run:this.save};}
+    if(!s.visited)return {label:'Ver los balances',run:()=>this.go('balances')};
+    if(!s.settlements.some(t=>t.copied)){if(s.screen!=='settle'){const t=transfersOf(netOf(s.members,s.expenses,s.settlements)).find(x=>x.from==='yo');if(!t)return null;return {label:`Saldar tu deuda con ${this.short(t.to)}`,run:()=>this.setState({settle:this.mkSettle(t),screen:'settle'})};}if(!s.settle.copied)return {label:'Copiar el alias',run:this.copyAlias};return {label:'Registrar el pago',run:this.register};}
+    return null;}
+
+  renderVals(){
+    if(!this._init){this._init=true;const k=this.props.start;if(k&&k!=='welcome')Object.assign(this.state,this.jumpState(k,this.state));}
+    const s=this.state,dark=this.isDark(),off=this.isOffline(),desk=this.lay()==='desktop';
+    const pf=desk?'web':this.plat(),ios=pf==='ios',and=pf==='android';const base=this.base();
+    const P={ios,android:and,web:desk,mobile:!desk,backText:!and,closeIcon:!ios,navCols:ios?'1fr auto 1fr':'auto 1fr auto',titleJust:ios?'center':'start',titleItems:ios?'center':'flex-start',titleSize:ios?'17px':(and?'22px':'18px'),titleWeight:ios?650:(and?500:700),backIcon:ios?'chevron_left':'arrow_back',backSize:ios?'32px':'24px',backColor:ios?'var(--brand)':'var(--ink)',backPad:ios?'0 8px 0 0':'0 10px',navH:and?'64px':'48px',btnR:and?'28px':'16px',fabR:and?'16px':'28px',sbH:ios?'54px':'40px',sbPad:ios?'4px 26px 0 40px':'0 20px 0 24px',sbFs:ios?'16px':'14px',batRot:ios?'90deg':'0deg',camT:ios?'11px':'12px',camW:ios?'122px':'16px',camH:ios?'35px':'16px',hiW:ios?'134px':'108px',hiH:ios?'5px':'4px',tabH:and?'80px':'84px',tabPt:and?'12px':'6px',tabBg:and?'var(--surface2)':'var(--surface)',tabBd:and?'transparent':'var(--line)',shareIcon:ios?'ios_share':'share'};
+    const L={top:desk?'12px':P.sbH,mtop:desk?'6px':P.sbH,bot:desk?'20px':(ios?'34px':'24px'),sL:desk?'calc(50% - 330px)':'0px',sR:desk?'calc(50% - 330px)':'0px',wL:desk?'calc(50% - 230px)':'0px',wR:desk?'calc(50% - 230px)':'0px',wPad:desk?'40px 24px 40px':(ios?'70px 24px 40px':'60px 24px 32px'),mL:desk?'calc(50% - 235px)':'0px',mT:desk?'28px':'0px',mW:desk?'470px':'100%',mH:desk?'calc(100% - 56px)':'100%',mR:desk?'22px':'0px',fabB:desk?'24px':(and?'96px':'100px'),toastB:desk?'28px':'120px'};
+    const Fr=desk?{w:'1280px',h:'820px',pad:'0px',r:'12px',ir:'12px',bg:'var(--surface)',bd:'1px solid var(--line)'}:{w:'414px',h:'868px',pad:'12px',r:and?'48px':'64px',ir:and?'36px':'52px',bg:'var(--frame)',bd:'none'};
+    const scr={};SCREENS.forEach(([k])=>scr[k]=false);scr[s.screen]=true;const isModal=!!MODAL[s.screen];if(desk&&isModal)scr[MODAL[s.screen]]=true;
+    const n=s.trip?netOf(s.members,s.expenses,s.settlements):{};const tr=s.trip?transfersOf(n):[];
+    const bal=(v,cur,who)=>v>0.009?{label:who?'Le deben':'Te deben',amt:fmt(v,cur),color:'var(--pos)'}:v<-0.009?{label:who?'Debe':'Debés',amt:fmt(-v,cur),color:'var(--neg)'}:{label:who?'Al día':'Estás al día',amt:'',color:'var(--ink2)'};
+    const tripName=s.trip?s.trip.name:'Bariloche',tripEmoji=s.trip?s.trip.emoji:'🏔️';
+    const meAv=this.av('yo');
+    const usdArs=RATES.USD[0][off?'saved':'today'];
+    const inGroup=['group','add','balances','settle','summary','invite'].includes(s.screen);
+    const gl=[];if(s.trip)gl.push({emoji:s.trip.emoji,name:s.trip.name,sub:`${s.members.length} ${s.members.length===1?'persona':'personas'}`+(s.trip.dates?' · 12 al 18 dic':''),net:n.yo||0,cur:base,mine:true});OTHERS.forEach(g=>gl.push(g));
+    let pos=0,neg=0;const groups=gl.map(g=>{const ars=g.cur==='USD'?g.net*usdArs:g.net;if(ars>0)pos+=ars;else neg-=ars;const b=bal(g.net,g.cur);return {...g,...b,short:b.amt?`${b.label} ${b.amt}`:b.label,sbg:g.mine&&inGroup?'var(--surface2)':'transparent',onClick:g.mine?()=>this.go('group'):()=>this.flash('En el prototipo, probá con Bariloche')};});
+    const pref=s.profile.pref;const tot=pos-neg;const conv=v=>pref==='USD'?v/usdArs:v;
+    const total={label:tot<-0.009?'En total debés':tot>0.009?'En total te deben':'Estás al día',amt:fmt(Math.abs(conv(tot)),pref),color:tot<-0.009?'var(--neg)':tot>0.009?'var(--pos)':'var(--ink2)',pos:fmt(conv(pos),pref),neg:fmt(conv(neg),pref),note:`En ${pref==='USD'?'dólares':'pesos'}, con dólar blue a ${fmt(usdArs)}${off?' (último guardado)':''}.`};
+    const memberAvs=s.members.map(m=>this.av(m));
+    const myNet=n.yo||0;const myB=bal(myNet,base);let detail;
+    if(myNet<-0.009)detail='A '+joinNames(tr.filter(t=>t.from==='yo').map(t=>this.short(t.to)));else if(myNet>0.009)detail='De '+joinNames(tr.filter(t=>t.to==='yo').map(t=>this.short(t.from)));else detail=s.expenses.length?'No le debés nada a nadie.':'Todavía no hay gastos.';
+    const myBal={...myB,amt:myB.amt||fmt(0,base),detail};
+    const catTile=h=>dark?{bg:`oklch(0.33 0.05 ${h})`,fg:`oklch(0.86 0.09 ${h})`}:{bg:`oklch(0.94 0.04 ${h})`,fg:`oklch(0.45 0.11 ${h})`};
+    const items=[...s.expenses.map(e=>({k:'e',day:e.day,e})),...s.settlements.map(t=>({k:'p',day:t.day,t}))];
+    const days=[...new Set(items.map(i=>i.day))].sort((a,b)=>b-a).map(d=>({label:DAY_L[d]||`${d} de diciembre`,rows:items.filter(i=>i.day===d).reverse().map(i=>{
+      if(i.k==='p'){const t=i.t;const ct=catTile(150);const title=t.from==='yo'?`Le pagaste a ${this.short(t.to)}`:t.to==='yo'?`${this.short(t.from)} te pagó`:`${this.short(t.from)} le pagó a ${this.short(t.to)}`;return {icon:'payments',iconBg:ct.bg,iconFg:ct.fg,title,sub:t.method==='cash'?'Pago en efectivo':'Pago por transferencia',rLabel:'Pago',rAmt:fmt(t.amount,base),rColor:'var(--ink)'};}
+      const e=i.e;const c=CATS.find(x=>x.id===e.cat)||CATS[6];const ct=catTile(c.hue);const ps=Object.keys(e.payers);const who=ps.length>1?`Pagaron ${joinNames(ps.map(p=>this.short(p)))}`:(ps[0]==='yo'?'Pagaste vos':`Pagó ${this.short(ps[0])}`);
+      const mode=e.splitMode==='shares'?' · por partes':e.splitMode==='pct'?' · por %':e.splitMode==='exact'?' · montos exactos':'';const mine=e.split.yo||0;
+      return {icon:c.icon,iconBg:ct.bg,iconFg:ct.fg,title:e.desc,sub:`${who} · ${fmt(e.amount,e.cur)}${mode}`,rLabel:mine?'Te toca':'No participás',rAmt:mine?fmt(mine,base):'',rColor:'var(--ink)'};})}));
+    const transfers=tr.map(t=>{const fa=this.av(t.from),ta=this.av(t.to);let pre,post;if(t.from==='yo'){pre='Vos le pagás';post=`a ${this.short(t.to)}`;}else if(t.to==='yo'){pre=`${this.short(t.from)} te paga`;post='';}else{pre=`${this.short(t.from)} le paga`;post=`a ${this.short(t.to)}`;}
+      return {fIni:fa.ini,fBg:fa.bg,tIni:ta.ini,tBg:ta.bg,pre,post,amt:fmt(t.amount,base),amtColor:t.from==='yo'?'var(--neg)':t.to==='yo'?'var(--pos)':'var(--ink)',bd:t.from==='yo'?'var(--brand)':'transparent',btnBg:t.from==='yo'?'var(--brand)':'var(--brandSoft)',btnFg:t.from==='yo'?'var(--brandInk)':'var(--brand)',onSettle:()=>this.setState({settle:this.mkSettle(t),screen:'settle'})};});
+    const people=s.trip&&s.expenses.length?s.members.map(m=>{const a=this.av(m);const p=this.person(m);const b=bal(n[m]||0,base,m!=='yo');return {...a,name:m==='yo'?`${p.name} (vos)`:p.name,tag:p.guest?'Invitada sin cuenta':(m==='yo'?'Vos':'Con cuenta'),label:b.label,amt:b.amt,color:b.color};}):[];
+    const payments=s.settlements.map(t=>({text:t.from==='yo'?`Le pagaste a ${this.short(t.to)}`:t.to==='yo'?`${this.short(t.from)} te pagó`:`${this.short(t.from)} le pagó a ${this.short(t.to)}`,amt:fmt(t.amount,base)}));
+    let totalSpent=0;const cons={},paid={};s.members.forEach(m=>{cons[m]=0;paid[m]=0;});s.expenses.forEach(e=>{for(const k in e.split){cons[k]=(cons[k]||0)+e.split[k];totalSpent+=e.split[k];}for(const k in e.payers)paid[k]=(paid[k]||0)+e.payers[k];});
+    const maxC=Math.max(1,...Object.values(cons));const pend=tr.reduce((a,t)=>a+t.amount,0);
+    const Su={dates:s.trip&&s.trip.dates?'12 al 18 dic':`${s.members.length} personas`,total:fmt(totalSpent,base),meta:`${s.expenses.length} ${s.expenses.length===1?'gasto':'gastos'} · ${s.members.length} personas · ${fmt(s.members.length?totalSpent/s.members.length:0,base)} por persona`,
+      rows:s.members.map(m=>{const a=this.av(m);return {...a,name:m==='yo'?'Vos':this.person(m).name,amt:fmt(cons[m]||0,base),pct:Math.round((cons[m]||0)/maxC*100),paid:`Pagó ${fmt(paid[m]||0,base)}`};}),
+      pending:pend>0.009?fmt(pend,base):'Nada',pendingSub:pend>0.009?`En ${tr.length} ${tr.length===1?'pago':'pagos'} entre el grupo`:'Todo saldado, nadie debe nada.',pendIcon:pend>0.009?'hourglass_top':'check',pendBg:pend>0.009?'var(--surface2)':'var(--posSoft)',pendColor:pend>0.009?'var(--ink)':'var(--pos)'};
+    const c0=s.create;const C={name:c0.name,emoji:c0.emoji,dates:c0.dates,err:c0.tried&&!c0.name.trim(),bd:c0.tried&&!c0.name.trim()?'var(--neg)':'var(--line)',onName:e=>this.setState({create:{...this.state.create,name:e.target.value}}),
+      emojis:['🏔️','🏖️','🍖','🏠','🍻','✈️','⛺'].map(em=>({emoji:em,bd:em===c0.emoji?'var(--brand)':'transparent',onPick:()=>this.setState({create:{...this.state.create,emoji:em}})})),
+      curSeg:seg([['ARS','$ ARS'],['USD','US$'],['CLP','CLP$'],['BRL','R$']],c0.cur,v=>this.setState({create:{...this.state.create,cur:v}})),
+      track:c0.dates?'var(--pos)':'var(--line)',knob:c0.dates?'20px':'0px',toggleDates:()=>this.setState({create:{...this.state.create,dates:!this.state.create.dates}}),submit:this.createGroup,cancel:()=>this.go('home'),photo:()=>this.flash('Se abriría la galería de fotos')};
+    const I={guestName:s.guestName,onGuest:e=>this.setState({guestName:e.target.value}),guestKey:e=>{if(e.key==='Enter')this.addGuest();},addGuest:this.addGuest,copy:()=>this.flash('Link copiado'),share:()=>this.flash('Se abrió el menú para compartir'),count:s.members.length,
+      contacts:CONTACTS.map(id=>{const a=this.av(id);const inv=s.members.includes(id);return {...a,name:PEOPLE[id].name,email:PEOPLE[id].email,btn:inv?'Invitado':'Invitar',bbg:inv?'var(--surface2)':'var(--brandSoft)',bfg:inv?'var(--ink2)':'var(--brand)',onInvite:()=>this.invite(id)};}),
+      members:s.members.map(m=>{const a=this.av(m);const p=this.person(m);const g=p.guest;return {...a,name:m==='yo'?`${p.name} (vos)`:p.name,tag:m==='yo'?'Admin':g?'Sin cuenta':'Invitación enviada',tagBg:g?'var(--warnSoft)':m==='yo'?'var(--brandSoft)':'var(--surface2)',tagFg:g?'var(--warn)':m==='yo'?'var(--brand)':'var(--ink2)'};})};
+    let F={},X={};
+    if(s.form){const f=s.form,c=this.calc(f),mem=s.members,sym=SYM[f.cur];const t=f.tried;
+      const len=(f.amountStr||'0').replace(/[.,]/g,'').length+((f.amountStr||'').match(/[.,]/g)||[]).length*0.4;
+      const rot=k=>f.open===k?'180deg':'0deg';const tog=k=>()=>this.setF(ff=>({open:ff.open===k?null:k,curMenu:false}));
+      const cat=CATS.find(x=>x.id===c.cat);const ct=catTile(cat.hue);
+      const inc=mem.filter(m=>f.included[m]!==false);
+      const splitValue=f.splitMode==='equal'?`Iguales · ${inc.length}`:f.splitMode==='pct'?'Por porcentaje':f.splitMode==='shares'?'Por partes':'Montos exactos';
+      const rateTxt=c.fx.rate?fmt(c.fx.rate,base):'';
+      F={cur:f.cur,sym,amountStr:f.amountStr,amtW:Math.max(1,len)+0.25+'ch',desc:f.desc,curMenu:f.curMenu,foreign:c.foreign,hasAmtErr:t&&!!c.amtErr,hasFxErr:t&&!!c.fxErr,
+        onAmt:e=>this.setF({amountStr:cleanAmt(e.target.value)}),onDesc:e=>this.setF({desc:e.target.value}),
+        toggleCur:()=>this.setF(ff=>({curMenu:!ff.curMenu})),
+        curChips:[...new Set([base,'ARS','USD','CLP'])].map(code=>({code,label:CURNAME[code],bd:code===f.cur?'var(--brand)':'var(--line)',bg:code===f.cur?'var(--brandSoft)':'var(--surface)',onPick:()=>this.setF({cur:code,curMenu:false})})),
+        fxMain:c.fx.rate?`≈ ${fmt(c.amount*c.fx.rate,base)}`:'Falta el tipo de cambio',
+        fxSub:c.fx.rate?(f.fxKind==='manual'?`Valor a mano · ${rateTxt}`:`${c.fx.label} ${rateTxt} · ${off?'último guardado, ayer 18:30':'hoy'}`):'Tocá para escribirlo a mano',
+        fxIcon:!c.fx.rate?'error':off?'cloud_off':'currency_exchange',fxColor:!c.fx.rate?'var(--neg)':off?'var(--warn)':'var(--ink2)',fxBg:!c.fx.rate?'var(--negSoft)':off?'var(--warnSoft)':'var(--surface)',fxBd:!c.fx.rate&&t?'var(--neg)':'transparent',
+        catIcon:cat.icon,catLabel:cat.label+(f.cat?'':' · auto'),catBg:ct.bg,catFg:ct.fg,toggleCat:tog('cat'),openCat:f.open==='cat',catRot:rot('cat'),
+        catChips:CATS.map(x=>({icon:x.icon,label:x.label,bd:x.id===c.cat?'var(--brand)':'var(--line)',bg:x.id===c.cat?'var(--brandSoft)':'var(--surface)',onPick:()=>this.setF({cat:x.id})})),
+        togglePay:tog('pay'),openPay:f.open==='pay',payRot:rot('pay'),payValue:f.payMode==='single'?this.short(f.payer):`Varios · ${Object.keys(c.payers).length}`,payColor:t&&c.payErr?'var(--neg)':'var(--ink)',
+        payModes:seg([['single','Una persona'],['multi','Varios']],f.payMode,v=>this.setF({payMode:v})),paySingle:f.payMode==='single',payMulti:f.payMode==='multi',
+        payChips:mem.map(m=>{const a=this.av(m);const on=f.payer===m;return {ini:a.ini,av:a.bg,name:this.short(m),bd:on?'var(--brand)':'var(--line)',bg:on?'var(--brandSoft)':'var(--surface)',onPick:()=>this.setF({payer:m})};}),
+        payRows:mem.map(m=>{const a=this.av(m);return {...a,name:this.short(m),val:f.payAmts[m]||'',onVal:e=>{const v=cleanAmt(e.target.value);this.setF(ff=>({payAmts:{...ff.payAmts,[m]:v}}));}};}),
+        payInfo:c.payErr||c.payInfo,payInfoIcon:c.payErr?'error':'check_circle',payInfoColor:c.payErr?'var(--neg)':'var(--pos)',payInfoBg:c.payErr?'var(--negSoft)':'var(--posSoft)',
+        toggleSplit:tog('split'),openSplit:f.open==='split',splitRot:rot('split'),splitValue,splitColor:t&&c.splitErr?'var(--neg)':'var(--ink)',
+        splitTabs:seg([['equal','Iguales'],['pct','%'],['shares','Partes'],['exact','Montos']],f.splitMode,v=>this.setSplit(v)),
+        splitRows:mem.map(m=>{const a=this.av(m);const on=f.included[m]!==false;const md=f.splitMode;const sh=f.shares[m]??1;const p=this.person(m);
+          return {...a,name:this.short(m)+(p.guest?' · sin cuenta':''),isEq:md==='equal',isInput:md==='pct'||md==='exact',isSh:md==='shares',checkIcon:on?'check_circle':'radio_button_unchecked',checkColor:on?'var(--brand)':'var(--ink2)',fill:on?"'FILL' 1":"'FILL' 0",op:md==='equal'&&!on?0.45:1,
+            onToggle:()=>this.setF(ff=>({included:{...ff.included,[m]:ff.included[m]===false}})),
+            shareText:c.amount&&(md!=='equal'||on)?fmt(c.shares[m]||0,f.cur):(md==='equal'&&!on?'No participa':''),
+            prefix:md==='exact'?sym:'',suffix:md==='pct'?'%':'',val:md==='pct'?(f.pct[m]||''):(f.exact[m]||''),
+            onVal:e=>{const v=cleanAmt(e.target.value);this.setF(ff=>md==='pct'?{pct:{...ff.pct,[m]:v}}:{exact:{...ff.exact,[m]:v}});},
+            sh,inc:()=>this.setF(ff=>({shares:{...ff.shares,[m]:(ff.shares[m]??1)+1}})),dec:()=>this.setF(ff=>({shares:{...ff.shares,[m]:Math.max(0,(ff.shares[m]??1)-1)}}))};}),
+        splitMsg:c.splitErr||c.splitInfo,splitInfoIcon:c.splitErr?'error':'check_circle',splitInfoColor:c.splitErr?'var(--neg)':'var(--pos)',splitInfoBg:c.splitErr?'var(--negSoft)':'var(--posSoft)',
+        toggleDate:tog('date'),openDate:f.open==='date',dateRot:rot('date'),dayValue:DAY_S[f.day]||`${f.day} dic`,
+        dayChips:[12,13,14].map(d=>({label:d===14?'Hoy':d===13?'Ayer':'Sáb 12',bd:d===f.day?'var(--brand)':'var(--line)',bg:d===f.day?'var(--brandSoft)':'var(--surface)',onPick:()=>this.setF({day:d})})),
+        otherDay:()=>this.flash('Se abriría el calendario'),
+        saveLabel:c.ok&&c.foreign?`Guardar · ${fmt(c.amount*c.fx.rate,base)}`:'Guardar gasto'};
+      const opts=this.rateOpts(f.cur);const nr=s.noRate;
+      X={conv:`${fmt(c.amount||0,f.cur)} = ${c.fx.rate?fmt((c.amount||0)*c.fx.rate,base):'$ ?'}`,
+        stIcon:nr?'error':off?'cloud_off':'check_circle',stText:nr?'No pudimos traer la cotización. Escribí el valor a mano para seguir.':off?'Sin conexión. Usamos el último valor guardado (ayer, 18:30).':'Cotización actualizada hoy a las 10:42.',stColor:nr?'var(--neg)':off?'var(--warn)':'var(--pos)',stBg:nr?'var(--negSoft)':off?'var(--warnSoft)':'var(--posSoft)',
+        opts:opts.map(o=>{const on=f.fxKind===o.id||(f.fxKind!=='manual'&&!opts.find(x=>x.id===f.fxKind)&&o===opts[0]);const sel=on&&!!o.value;return {label:o.label,val:o.value?fmt(o.value,'ARS'):'—',meta:o.value?(off?'Último guardado · ayer 18:30':'Hoy · 10:42'):'No disponible',metaColor:o.value?(off?'var(--warn)':'var(--ink2)'):'var(--neg)',radio:sel?'radio_button_checked':'radio_button_unchecked',rc:sel?'var(--brand)':'var(--ink2)',fill:"'FILL' 0",bd:sel?'var(--brand)':'var(--line)',op:o.value?1:0.5,onPick:o.value?()=>this.setF({fxKind:o.id}):()=>{}};}),
+        manual:f.manualRate,onManual:e=>this.setF({manualRate:cleanAmt(e.target.value),fxKind:'manual'}),pickManual:()=>this.setF({fxKind:'manual'}),
+        manRadio:f.fxKind==='manual'?'radio_button_checked':'radio_button_unchecked',manRc:f.fxKind==='manual'?'var(--brand)':'var(--ink2)',manFill:"'FILL' 0",manBd:f.fxKind==='manual'?'var(--brand)':'var(--line)',manHint:`1 ${SYM[f.cur]} en ${SYM[base]}`};
+    }
+    let S={};if(s.settle){const t=s.settle;const fa=this.av(t.from),ta=this.av(t.to);const to=this.person(t.to);const alias=t.to==='yo'?s.profile.alias:to.alias;const a=parseAmt(t.amtStr);const err=t.tried?(!a?'Ingresá cuánto pagaste.':a>t.max+0.009?`No puede superar la deuda de ${fmt(t.max,base)}.`:null):null;
+      const len=(t.amtStr||'0').replace(/[.,]/g,'').length+((t.amtStr||'').match(/[.,]/g)||[]).length*0.4;
+      S={fIni:fa.ini,fBg:fa.bg,tIni:ta.ini,tBg:ta.bg,title:t.from==='yo'?`Vos le pagás a ${this.short(t.to)}`:t.to==='yo'?`${this.short(t.from)} te paga`:`${this.short(t.from)} le paga a ${this.short(t.to)}`,sym:SYM[base],amtStr:t.amtStr,amtW:Math.max(1,len)+0.25+'ch',
+        onAmt:e=>this.setState({settle:{...this.state.settle,amtStr:cleanAmt(e.target.value)}}),
+        sub:a>0&&a<t.max-0.009?`Pago parcial. Quedan ${fmt(t.max-a,base)} pendientes.`:`Deuda total: ${fmt(t.max,base)}. Podés pagar una parte.`,hasErr:!!err,err,
+        methods:seg([['transfer','Transferencia'],['cash','Efectivo']],t.method,v=>this.setState({settle:{...this.state.settle,method:v}})),
+        showAlias:t.method==='transfer'&&!!alias,noAlias:t.method==='transfer'&&!alias,cash:t.method==='cash',toName:this.short(t.to)==='Vos'?'vos':this.short(t.to),alias,
+        copyLabel:t.copied?'Copiado':'Copiar',copyIcon:t.copied?'check':'content_copy',copyBg:t.copied?'var(--posSoft)':'var(--brand)',copyFg:t.copied?'var(--pos)':'var(--brandInk)'};}
+    const Pr={name:s.profile.name,alias:s.profile.alias,email:PEOPLE.yo.email,onName:e=>this.setState({profile:{...this.state.profile,name:e.target.value}}),onAlias:e=>this.setState({profile:{...this.state.profile,alias:e.target.value.replace(/\s/g,'')}}),copy:()=>this.flash('Alias copiado'),photo:()=>this.flash('Se abriría la galería de fotos'),
+      pref:seg([['ARS','Pesos (ARS)'],['USD','Dólares (USD)']],pref,v=>this.setState({profile:{...this.state.profile,pref:v}})),
+      theme:seg([['light','Claro'],['dark','Oscuro']],dark?'dark':'light',v=>this.setState({dark:v==='dark'}))};
+    const showTabs=!desk&&(s.screen==='home'||s.screen==='profile');
+    const tabs=[['home','Grupos','group'],['profile','Perfil','person']].map(([k,label,icon])=>{const on=s.screen===k;return {label,icon,onClick:()=>this.go(k),color:on?(and?'var(--ink)':'var(--brand)'):'var(--ink2)',w:on?700:500,fill:on?"'FILL' 1":"'FILL' 0",ind:on&&and?'var(--brandSoft)':'transparent'};});
+    const curKey=s.fxOpen?'fx':s.screen;const si=SCREENS.findIndex(x=>x[0]===curKey);const screenCaption=`${String(si+1).padStart(2,'0')} · ${SCREENS[si][1]}`;
+    let panel={};if(this.hasPanel()){const hasGuest=s.members.some(m=>s.guests[m]&&s.guests[m].guest);
+      const steps=[['Crear el viaje',!!s.trip],['Invitar a 3 amigos (uno sin cuenta)',!!s.trip&&s.members.length>=4&&hasGuest],['Cargar la nafta',s.expenses.length>=1],['Cargar la cabaña en dólares',s.expenses.some(e=>e.cur==='USD')],['Cargar el súper por partes',s.expenses.some(e=>e.splitMode==='shares')],['Ver los balances',s.visited],['Saldar copiando el alias',s.settlements.some(t=>t.copied)]];
+      const ci=steps.findIndex(x=>!x[1]);const nx=this.tourNext();
+      panel={steps:steps.map(([label,done],i)=>({label,icon:done?'check_circle':i===ci?'radio_button_checked':'radio_button_unchecked',color:done?'var(--pos)':i===ci?'var(--brand)':'var(--ink2)',fill:done?"'FILL' 1":"'FILL' 0",w:i===ci?700:500,tc:done?'var(--ink2)':'var(--ink)',bg:i===ci?'var(--surface)':'transparent'})),
+        hasNext:!!nx,nextLabel:nx?nx.label:'',nextRun:nx?nx.run:()=>{},done:ci<0,
+        reset:()=>{clearTimeout(this._t);this.setState({screen:'welcome',trip:null,members:['yo'],guests:{},expenses:[],settlements:[],form:null,fxOpen:false,settle:null,toast:null,visited:false,noRate:false,offline:null,create:{name:'',emoji:'🏔️',cur:'ARS',dates:true,tried:false},guestName:''});},
+        view:seg([['ios','iPhone'],['android','Android'],['web','Web']],desk?'web':this.plat(),v=>this.setState(v==='web'?{layout:'desktop'}:{layout:'mobile',platform:v})),
+        screens:SCREENS.map(([k,label],i)=>({num:String(i+1).padStart(2,'0'),label,onClick:()=>this.jump(k),bg:curKey===k?'var(--surface)':'transparent',w:curKey===k?700:500})),
+        states:STATES.map(([k,label,icon])=>({label,icon,onClick:()=>this.jump(k)})),
+        toggles:[['Modo oscuro',dark,()=>this.setState({dark:!dark})],['Sin conexión',off,()=>this.setState({offline:!off})],['Sin cotización del dólar',s.noRate,()=>this.setState({noRate:!s.noRate})]].map(([label,on,fn])=>({label,onToggle:fn,track:on?'var(--pos)':'var(--line)',knob:on?'18px':'0px'}))};}
+    return {themeName:dark?'dark':'light',rootBg:this.hasPanel()?'var(--page)':'transparent',rootPad:this.hasPanel()?'32px 24px 48px':'0px',showPanel:!!this.hasPanel(),panel,P,L,Fr,
+      showSide:desk&&s.screen!=='welcome',sideProfileBg:s.screen==='profile'?'var(--surface2)':'transparent',url:URLS[s.screen]||'vaquita.app',wifiIcon:off?'wifi_off':'wifi',scr,deskModal:desk&&isModal,showTabs,tabs,hasToast:!!s.toast,toast:s.toast,screenCaption,offline:off,
+      tripName,tripEmoji,meAv,total,groups,noTrip:!s.trip,memberAvs,groupSub:`${s.members.length} ${s.members.length===1?'persona':'personas'}`+(s.trip&&s.trip.dates?' · 12 al 18 dic':''),myBal,
+      hasItems:items.length>0,noItems:!!s.trip&&items.length===0,days,
+      allSettled:s.expenses.length>0&&tr.length===0,hasTransfers:tr.length>0,noExp:!s.expenses.length,transfers,hasPeople:people.length>0,people,hasPayments:payments.length>0,payments,
+      Su,C,I,F,X,S,Pr,fxOpen:s.fxOpen,amtRef:this.amtRef,qrRef:this.qrRef,
+      goHome:()=>this.go('home'),goGroup:()=>this.go('group'),goInvite:()=>this.go('invite'),goBalances:()=>this.go('balances'),goSummary:()=>this.go('summary'),goProfile:()=>this.go('profile'),goCreate:()=>this.jump('create'),
+      openAdd:this.openAdd,cancelAdd:()=>this.go('group'),save:this.save,openFx:()=>this.setState({fxOpen:true}),closeFx:()=>this.setState({fxOpen:false}),copyAlias:this.copyAlias,register:this.register,
+      login:()=>this.go('home'),logout:()=>this.jump('welcome'),shareSummary:()=>this.flash('Se abrió el menú para compartir')};
+  }
+}
+</script>
+</body>
+</html>

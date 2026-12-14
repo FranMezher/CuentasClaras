@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E6E4DE;font-family:'Figtree',system-ui,sans-serif;color:#1B1A17;-webkit-font-smoothing:antialiased}
+a{color:oklch(0.52 0.15 255)} a:hover{color:#1B1A17}
+</style>
+</helmet>
+<div style="padding:64px 64px 120px;display:flex;flex-direction:column;gap:96px;background:#E6E4DE;min-width:max-content">
+
+<header style="display:flex;flex-direction:column;gap:10px;max-width:760px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div style="width:44px;height:44px;border-radius:13px;background:oklch(0.52 0.15 255);color:#fff;display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:800;font-size:26px;line-height:1">v</div>
+    <span style="font-family:'Bricolage Grotesque';font-weight:700;font-size:30px;letter-spacing:-0.02em">vaquita</span>
+  </div>
+  <h1 style="margin:8px 0 0;font-family:'Bricolage Grotesque';font-size:52px;line-height:1.02;letter-spacing:-0.035em;font-weight:700">Dividir gastos entre amigos, pensado para viajes</h1>
+  <p style="margin:0;font-size:18px;line-height:1.5;color:#5F5C55;text-wrap:pretty">MVP para iPhone, Android y web. Datos de ejemplo: viaje a Bariloche, 4 amigos, del 12 al 18 de diciembre. Todas las pantallas de este lienzo son interactivas.</p>
+</header>
+
+<section style="display:flex;flex-direction:column;gap:24px">
+  <div style="display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font-family:'Bricolage Grotesque';font-size:32px;font-weight:700;letter-spacing:-0.02em">Prototipo navegable</h2><p style="margin:0;font-size:16px;color:#5F5C55">Recorrido: crear el viaje, invitar a 3 amigos (uno sin cuenta), cargar 3 gastos, ver balances y saldar copiando el alias. Cambiá entre iPhone, Android y web desde el panel.</p></div>
+  <div style="border-radius:28px;overflow:hidden;align-self:flex-start">
+    <dc-import name="Vaquita App" start="welcome" platform="ios" layout="mobile" hint-size="820px,960px"></dc-import>
+  </div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:24px">
+  <h2 style="margin:0;font-family:'Bricolage Grotesque';font-size:32px;font-weight:700;letter-spacing:-0.02em">iPhone · pantallas del MVP</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:48px 40px;max-width:2400px">
+    <sc-for list="{{ ios }}" as="it" hint-placeholder-count="11">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:15px;font-weight:700"><span style="color:#8A867D;margin-right:8px">{{ it.num }}</span>{{ it.label }}</span>
+        <dc-import name="Vaquita App" start="{{ it.start }}" platform="ios" layout="mobile" panel="{{ it.panel }}" dark="{{ it.dark }}" hint-size="414px,868px"></dc-import>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:24px">
+  <h2 style="margin:0;font-family:'Bricolage Grotesque';font-size:32px;font-weight:700;letter-spacing:-0.02em">Estados</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:48px 40px;max-width:2400px">
+    <sc-for list="{{ states }}" as="it" hint-placeholder-count="6">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:15px;font-weight:700">{{ it.label }}</span>
+        <dc-import name="Vaquita App" start="{{ it.start }}" platform="ios" layout="mobile" panel="{{ it.panel }}" dark="{{ it.dark }}" hint-size="414px,868px"></dc-import>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:24px">
+  <h2 style="margin:0;font-family:'Bricolage Grotesque';font-size:32px;font-weight:700;letter-spacing:-0.02em">Modo oscuro · muestras</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:48px 40px;max-width:2400px">
+    <sc-for list="{{ darks }}" as="it" hint-placeholder-count="4">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:15px;font-weight:700">{{ it.label }}</span>
+        <dc-import name="Vaquita App" start="{{ it.start }}" platform="{{ it.platform }}" layout="mobile" panel="{{ it.panel }}" dark="{{ it.dark }}" hint-size="414px,868px"></dc-import>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:24px">
+  <h2 style="margin:0;font-family:'Bricolage Grotesque';font-size:32px;font-weight:700;letter-spacing:-0.02em">Android · pantallas del MVP</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:48px 40px;max-width:2400px">
+    <sc-for list="{{ android }}" as="it" hint-placeholder-count="11">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:15px;font-weight:700"><span style="color:#8A867D;margin-right:8px">{{ it.num }}</span>{{ it.label }}</span>
+        <dc-import name="Vaquita App" start="{{ it.start }}" platform="android" layout="mobile" panel="{{ it.panel }}" dark="{{ it.dark }}" hint-size="414px,868px"></dc-import>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:24px">
+  <div style="display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font-family:'Bricolage Grotesque';font-size:32px;font-weight:700;letter-spacing:-0.02em">Web · escritorio</h2><p style="margin:0;font-size:16px;color:#5F5C55">La misma app con barra lateral de grupos y “+ Gasto” siempre visible; los formularios se abren como diálogos.</p></div>
+  <div style="display:flex;flex-wrap:wrap;gap:56px 48px;max-width:2700px">
+    <sc-for list="{{ web }}" as="it" hint-placeholder-count="11">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:15px;font-weight:700"><span style="color:#8A867D;margin-right:8px">{{ it.num }}</span>{{ it.label }}</span>
+        <dc-import name="Vaquita App" start="{{ it.start }}" platform="ios" layout="desktop" panel="{{ it.panel }}" dark="{{ it.dark }}" hint-size="1280px,820px"></dc-import>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const SCREENS=[['welcome','Bienvenida e ingreso'],['home','Inicio'],['create','Crear grupo'],['invite','Invitar al grupo'],['group','Detalle del grupo'],['add','Cargar gasto'],['fx','Tipo de cambio'],['balances','Balances del grupo'],['settle','Saldar deuda'],['summary','Resumen del viaje'],['profile','Perfil']];
+const list=()=>SCREENS.map(([start,label],i)=>({start,label,num:String(i+1).padStart(2,'0'),panel:false,dark:false}));
+class Component extends DCLogic {
+  renderVals(){
+    return {
+      ios:list(),android:list(),web:list(),
+      states:[['empty','Grupo vacío'],['settled','Todo saldado'],['offline','Sin conexión · último valor guardado'],['norate','Sin cotización del dólar'],['errAmount','Error · monto vacío'],['errSplit','Error · la división no suma el total']].map(([start,label])=>({start,label,panel:false,dark:false})),
+      darks:[['home','Inicio · iPhone','ios'],['group','Detalle del grupo · iPhone','ios'],['add','Cargar gasto · Android','android'],['balances','Balances · Android','android']].map(([start,label,platform])=>({start,label,platform,panel:false,dark:true}))
+    };
+  }
+}
+</script>
+</body>
+</html>
