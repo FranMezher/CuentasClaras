@@ -2,7 +2,7 @@
 // (En Supabase, la plantilla "Magic Link" tiene que incluir {{ .Token }}; ver docs/despliegue.md.)
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
 
 import { Btn, FieldError, Header, Screen, T, isIOS } from '@/components/ui';
 import { sendEmailCode, verifyEmailCode } from '@/lib/auth';
@@ -80,7 +80,8 @@ export default function EmailSignIn() {
       ) : (
         <>
           <T size={16} color={c.ink2} style={{ lineHeight: 22 }}>
-            Escribí el código que te llegó a <T w={700}>{sentTo}</T>.
+            Te mandamos un mail a <T w={700}>{sentTo}</T>.{' '}
+            {Platform.OS === 'web' ? 'Tocá el link desde este mismo navegador, o escribí acá el código si el mail lo trae.' : 'Escribí el código que trae.'}
           </T>
           <TextInput
             value={code}
